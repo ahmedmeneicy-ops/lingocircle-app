@@ -5209,3 +5209,65 @@ document.getElementById('reward-ad-box')?.remove();
         } catch (err) {}
     }, true);
 })();
+
+
+// ==========================================
+// إصلاح مكان عرض الصورة الشخصية لتظهر فوق على الشمال مكان حرف الحساب فوراً
+// ==========================================
+(function forceRenderProfileAvatarTopLeft() {
+    function renderMyAvatarNow() {
+        const savedImg = localStorage.getItem('lingo_saved_avatar_img');
+        const savedRing = localStorage.getItem('lingo_saved_avatar_ring')
+            || 'linear-gradient(135deg, #6366F1, #EC4899, #F59E0B)';
+        if (!savedImg || !savedImg.startsWith('data:image')) return;
+
+        const topCard = document.querySelector('.sidebar > div:first-child');
+        if (!topCard) return;
+
+        // البحث عن الدائرة الصغيرة التي تعرض الحرف الأول من الاسم (مثل U)
+        const allSmallDivs = Array.from(topCard.querySelectorAll('div, span'));
+        let circleEl = document.getElementById('user-avatar-display')
+            || allSmallDivs.find(el => {
+                const rect = el.getBoundingClientRect();
+                return rect.width >= 26 && rect.width <= 54 && Math.abs(rect.width - rect.height) <= 6 && el.children.length === 0;
+            });
+
+        if (circleEl) {
+            circleEl.id = 'user-avatar-display';
+            circleEl.innerHTML = '<img src="' + savedImg + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">';
+            circleEl.style.padding = '2.5px';
+            circleEl.style.background = savedRing;
+            circleEl.style.overflow = 'hidden';
+        }
+    }
+
+    // استبدال وظيفة زر Save لتلتقط الصورة وتعرضها فوراً
+    document.addEventListener('click', function(e) {
+        const saveBtn = e.target.closest('#save-real-photo-btn');
+        if (!saveBtn) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const previewImg = document.getElementById('photo-live-preview')?.src || '';
+        const ringBg = document.getElementById('photo-preview-ring')?.style.background
+            || 'linear-gradient(135deg, #6366F1, #EC4899, #F59E0B)';
+
+        if (previewImg && previewImg.startsWith('data:image')) {
+            localStorage.setItem('lingo_saved_avatar_img', previewImg);
+        } else {
+            alert('Please choose a photo from your device first!');
+            return;
+        }
+        localStorage.setItem('lingo_saved_avatar_ring', ringBg);
+
+        renderMyAvatarNow();
+
+        const modal = document.getElementById('custom-tool-modal');
+        if (modal) modal.classList.remove('open');
+        if (typeof launchConfettiCelebration === 'function') launchConfettiCelebration();
+    }, true);
+
+    renderMyAvatarNow();
+    setInterval(renderMyAvatarNow, 1200);
+})();
