@@ -5721,3 +5721,142 @@ document.getElementById('reward-ad-box')?.remove();
         }
     }, true);
 })();
+
+
+// ==========================================
+// إصلاح وتقوية مؤشر الكتابة الحية (✍️ Typing...) + صوت وإشعار الرسائل الجديدة (🔔)
+// ==========================================
+(function setupLiveTypingAndMessageAlerts() {
+    if (document.getElementById('lingo-live-alerts-pack')) return;
+
+    // 1. إنشاء شارة "يكتب الآن..." في الهيدر بوضوح تام
+    const style = document.createElement('style');
+    style.id = 'lingo-live-alerts-pack';
+    style.textContent = `
+        @keyframes pulseTyping {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.04); }
+        }
+        #live-typing-pill {
+            display: none;
+            background: #DCFCE7;
+            color: #15803D;
+            border: 1px solid #86EFAC;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            animation: pulseTyping 1.1s infinite;
+            margin-left: 8px;
+        }
+    `;
+    document.head.appendChild(style);
+
+    function ensureTypingPill() {
+        const header = document.querySelector('.chat-header');
+        if (!header || document.getElementById('live-typing-pill')) return;
+        const pill = document.createElement('span');
+        pill.id = 'live-typing-pill';
+        pill.textContent = '✍️ Typing...';
+        const titleContainer = header.querySelector('div') || header;
+        titleContainer.appendChild(pill);
+    }
+    setInterval(ensureTypingPill, 1000);
+
+    // 2. دالة تشغيل صوت نغمة رسالة جديدة (بدون الحاجة لأي ملف صوت خارجي)
+    function playIncomingDing() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+            gain.gain.setValueAtTime(0.12, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.25);
+        } catch (e) {}
+    }
+
+    function showIncomingToast(senderName, text) {
+        const toast = document.createElement('div');
+        toast.style.cssText = 'position:fixed;top:62px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 18px;border-radius:16px;font-size:0.82rem;font-weight:700;z-index:999999;box-shadow:0 10px 25px rgba(0,0,0,0.28);border:1px solid #6366F1;display:flex;align-items:center;gap:8px;';
+        toast.innerHTML = '<span>💬</span><span><strong>' + senderName + ':</strong> ' + text.slice(0, 45) + (text.length > 45 ? '...' : '') + '</span>';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3500);
+    }
+
+    // 3. ربط قناة بث لحظية للكتابة (Broadcast Typing) واستقبال الرسائل (Postgres Changes)
+    let typingChannel = null;
+    let hideTypingTimeout = null;
+    let lastSentTyping = 0;
+
+    function initRealtimeNotifier() {
+        if (typeof supabaseClient === 'undefined' || typeof currentUser === 'undefined' || !currentUser) return;
+        if (typingChannel) return;
+
+        typingChannel = supabaseClient.channel('lingo-global-live-status');
+
+        // استقبال إشارة "يكتب الآن" من الطرف الآخر
+        typingChannel.on('broadcast', { event: 'user_typing' }, payload => {
+            const data = payload.payload;
+            if (!data || data.toUserId !== currentUser.id) return;
+
+            if (typeof selectedPartner !== 'undefined' && selectedPartner && selectedPartner.id === data.fromUserId) {
+                const pill = document.getElementById('live-typing-pill');
+                if (pill) {
+                    pill.textContent = '✍️ ' + (selectedPartner.username || 'Partner') + ' is typing...';
+                    pill.style.display = 'inline-block';
+                    clearTimeout(hideTypingTimeout);
+                    hideTypingTimeout = setTimeout(() => { pill.style.display = 'none'; }, 2500);
+                }
+            }
+        });
+
+        // استقبال إشعار فوري وصوت عند وصول أي رسالة جديدة لك
+        typingChannel.on('postgres_changes', {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'messages',
+            filter: 'receiver_id=eq.' + currentUser.id
+        }, payload => {
+            const msg = payload.new;
+            if (!msg) return;
+
+            // إخفاء مؤشر الكتابة فوراً عند وصول الرسالة
+            const pill = document.getElementById('live-typing-pill');
+            if (pill) pill.style.display = 'none';
+
+            // تشغيل الصوت وإظهار إشعار بصري
+            playIncomingDing();
+            const isCurrentChat = (typeof selectedPartner !== 'undefined' && selectedPartner && selectedPartner.id === msg.sender_id);
+            if (!isCurrentChat || document.hidden) {
+                showIncomingToast('New Message', msg.content || 'Sent a message');
+            }
+        });
+
+        typingChannel.subscribe();
+
+        // إرسال إشارة "أنا أكتب الآن" للطرف الآخر عند الكتابة في مربع الرسائل
+        const inputBox = document.getElementById('message-input');
+        if (inputBox) {
+            inputBox.addEventListener('input', function() {
+                if (!typingChannel || typeof selectedPartner === 'undefined' || !selectedPartner) return;
+                const now = Date.now();
+                if (now - lastSentTyping > 1200) {
+                    lastSentTyping = now;
+                    typingChannel.send({
+                        type: 'broadcast',
+                        event: 'user_typing',
+                        payload: { fromUserId: currentUser.id, toUserId: selectedPartner.id }
+                    });
+                }
+            });
+        }
+    }
+
+    setInterval(initRealtimeNotifier, 1500);
+})();
