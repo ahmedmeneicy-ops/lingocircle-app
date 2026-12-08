@@ -4343,3 +4343,96 @@ document.getElementById('reward-ad-box')?.remove();
     `;
     document.head.appendChild(style);
 })();
+
+
+// ==========================================
+// الفكرة الثانية: شريط التفاعل السريع بالإيموجي على الرسائل (👍 ❤️ 😂 🔥 👏)
+// ==========================================
+(function setupMessageEmojiReactions() {
+    if (document.getElementById('lingo-emoji-reactions-style')) return;
+
+    const style = document.createElement('style');
+    style.id = 'lingo-emoji-reactions-style';
+    style.textContent = `
+        .message-bubble {
+            position: relative !important;
+            margin-bottom: 14px !important;
+        }
+        .msg-react-bar {
+            display: none;
+            position: absolute;
+            top: -28px;
+            right: 8px;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid #E2E8F0;
+            border-radius: 20px;
+            padding: 3px 8px;
+            gap: 6px;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+            z-index: 50;
+        }
+        .message-bubble:hover .msg-react-bar {
+            display: flex !important;
+        }
+        .msg-react-btn {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 2px !important;
+            font-size: 14px !important;
+            cursor: pointer !important;
+            box-shadow: none !important;
+        }
+        .msg-react-btn:hover {
+            transform: scale(1.3) !important;
+        }
+        .msg-reaction-badge {
+            position: absolute;
+            bottom: -11px;
+            right: 10px;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 12px;
+            padding: 1px 6px;
+            font-size: 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+        }
+    `;
+    document.head.appendChild(style);
+
+    const emojis = ['👍', '❤️', '😂', '🔥', '👏'];
+
+    function attachReactionsToBubbles() {
+        document.querySelectorAll('.message-bubble').forEach(bubble => {
+            if (bubble.dataset.hasReactBar) return;
+            bubble.dataset.hasReactBar = '1';
+
+            const bar = document.createElement('div');
+            bar.className = 'msg-react-bar';
+
+            emojis.forEach(em => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'msg-react-btn';
+                btn.textContent = em;
+                btn.onclick = function(e) {
+                    e.stopPropagation();
+                    let badge = bubble.querySelector('.msg-reaction-badge');
+                    if (!badge) {
+                        badge = document.createElement('span');
+                        badge.className = 'msg-reaction-badge';
+                        badge.title = 'Click to remove reaction';
+                        badge.onclick = (ev) => { ev.stopPropagation(); badge.remove(); };
+                        bubble.appendChild(badge);
+                    }
+                    badge.textContent = em;
+                };
+                bar.appendChild(btn);
+            });
+
+            bubble.appendChild(bar);
+        });
+    }
+
+    setInterval(attachReactionsToBubbles, 700);
+})();
