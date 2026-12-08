@@ -6121,3 +6121,181 @@ document.getElementById('reward-ad-box')?.remove();
         sendSeenSignalIfChatOpen();
     }, 1000);
 })();
+
+
+// ==========================================
+// إضافة خاصية الاستيكرات التفاعلية والاقتراح التلقائي أثناء الكتابة (زي تيك توك 🎭✨)
+// ==========================================
+(function setupTikTokStyleStickers() {
+    if (document.getElementById('lingo-stickers-style')) return;
+
+    const style = document.createElement('style');
+    style.id = 'lingo-stickers-style';
+    style.textContent = `
+        @keyframes stickerPopIn {
+            0% { transform: scale(0.5) rotate(-8deg); opacity: 0; }
+            70% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        #sticker-suggest-bar {
+            display: none;
+            gap: 8px;
+            padding: 6px 16px;
+            overflow-x: auto;
+            align-items: center;
+        }
+        .sticker-chip-card {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 12px;
+            border-radius: 16px;
+            color: #fff;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            animation: stickerPopIn 0.25s ease-out;
+            flex-shrink: 0;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            transition: transform 0.15s ease;
+        }
+        .sticker-chip-card:hover {
+            transform: scale(1.1) translateY(-2px);
+        }
+        .sticker-chip-card .st-emoji {
+            font-size: 1.5rem;
+            line-height: 1.1;
+        }
+        .sticker-chip-card .st-word {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+        /* تحويل الرسالة التي تحتوي على كود الاستيكر إلى ملصق كبير ملون داخل الشات */
+        .lingo-big-sticker {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 18px;
+            border-radius: 20px;
+            color: #fff;
+            font-weight: 900;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+            animation: stickerPopIn 0.35s ease-out;
+            margin: 2px 0;
+        }
+    `;
+    document.head.appendChild(style);
+
+    // مكتبة الاستيكرات المرتبطة بالكلمات الإنجليزية
+    const stickerCatalog = [
+        { keys: ['hi', 'hello', 'hey', 'welcome'], emoji: '👋', label: 'HELLO!', bg: 'linear-gradient(135deg,#3B82F6,#2563EB)' },
+        { keys: ['thanks', 'thank', 'thx', 'appreciate'], emoji: '🙏', label: 'THANK YOU!', bg: 'linear-gradient(135deg,#10B981,#059669)' },
+        { keys: ['love', 'like', 'heart', 'sweet'], emoji: '😍', label: 'LOVE IT!', bg: 'linear-gradient(135deg,#EC4899,#E11D48)' },
+        { keys: ['haha', 'lol', 'funny', 'lmao'], emoji: '😂', label: 'SO FUNNY!', bg: 'linear-gradient(135deg,#F59E0B,#D97706)' },
+        { keys: ['good', 'great', 'awesome', 'nice', 'cool'], emoji: '🔥', label: 'AWESOME!', bg: 'linear-gradient(135deg,#8B5CF6,#6D28D9)' },
+        { keys: ['bye', 'later', 'night', 'see'], emoji: '✌️', label: 'SEE YA!', bg: 'linear-gradient(135deg,#0EA5E9,#0284C7)' },
+        { keys: ['tired', 'sleep', 'exhausted'], emoji: '😴', label: 'SO TIRED!', bg: 'linear-gradient(135deg,#475569,#1E293B)' },
+        { keys: ['coffee', 'tea', 'drink'], emoji: '☕', label: 'COFFEE TIME', bg: 'linear-gradient(135deg,#92400E,#78350F)' },
+        { keys: ['wow', 'omg', 'amazing', 'crazy'], emoji: '🤩', label: 'OMG WOW!', bg: 'linear-gradient(135deg,#F43F5E,#FB7185)' },
+        { keys: ['yes', 'agree', 'sure', 'ok', 'okay'], emoji: '💯', label: '100% YES!', bg: 'linear-gradient(135deg,#16A34A,#15803D)' }
+    ];
+
+    const inputArea = document.querySelector('.message-input-area');
+    const inputBox = document.getElementById('message-input');
+    const sendBtn = document.getElementById('send-btn');
+    if (!inputArea || !inputBox) return;
+
+    // إنشاء شريط اقتراح الاستيكرات فوق مربع الكتابة
+    const suggestBar = document.createElement('div');
+    suggestBar.id = 'sticker-suggest-bar';
+    inputArea.parentNode.insertBefore(suggestBar, inputArea);
+
+    // إضافة زرار الاستيكرات (🎭) داخل شريط الكتابة لفتح كل الاستيكرات في أي وقت
+    const stickerToggleBtn = document.createElement('button');
+    stickerToggleBtn.type = 'button';
+    stickerToggleBtn.textContent = '🎭';
+    stickerToggleBtn.title = 'English Stickers';
+    stickerToggleBtn.style.cssText = 'width:34px;height:34px;border-radius:50%;border:1px solid #CBD5E1;background:#FFFBEB;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:4px;';
+    inputArea.insertBefore(stickerToggleBtn, inputBox);
+
+    function sendStickerDirectly(st) {
+        if (typeof selectedPartner === 'undefined' || !selectedPartner) {
+            return alert('Select a friend first to send a sticker!');
+        }
+        inputBox.value = '[STICKER:' + st.emoji + '|' + st.label + '|' + st.bg + ']';
+        suggestBar.style.display = 'none';
+        if (sendBtn) sendBtn.click();
+    }
+
+    function renderStickerChips(list) {
+        suggestBar.innerHTML = '';
+        list.forEach(st => {
+            const card = document.createElement('div');
+            card.className = 'sticker-chip-card';
+            card.style.background = st.bg;
+            card.innerHTML = '<span class="st-emoji">' + st.emoji + '</span><span class="st-word">' + st.label + '</span>';
+            card.onclick = () => sendStickerDirectly(st);
+            suggestBar.appendChild(card);
+        });
+        suggestBar.style.display = list.length ? 'flex' : 'none';
+    }
+
+    // إظهار استيكرات تلقائياً أثناء الكتابة حسب الكلمة (زي تيك توك)
+    inputBox.addEventListener('input', function() {
+        const val = this.value.toLowerCase().trim();
+        if (!val || val.startsWith('[sticker:')) {
+            suggestBar.style.display = 'none';
+            return;
+        }
+        const words = val.split(/\s+/);
+        const lastWord = words[words.length - 1];
+        if (lastWord.length < 2) {
+            suggestBar.style.display = 'none';
+            return;
+        }
+
+        const matched = stickerCatalog.filter(st =>
+            st.keys.some(k => k.startsWith(lastWord) || lastWord.includes(k))
+        );
+        renderStickerChips(matched);
+    });
+
+    // فتح/إغلاق كل الاستيكرات عند الضغط على زرار 🎭
+    stickerToggleBtn.onclick = function() {
+        if (suggestBar.style.display === 'flex') {
+            suggestBar.style.display = 'none';
+        } else {
+            renderStickerChips(stickerCatalog);
+        }
+    };
+
+    // تحويل رسائل الاستيكرات في الشات إلى ملصقات كبيرة ملونة وجذابة
+    function upgradeStickersInChat() {
+        document.querySelectorAll('.message-bubble').forEach(bubble => {
+            if (bubble.dataset.stickerParsed) return;
+            const raw = bubble.textContent || '';
+            const match = raw.match(/\[STICKER:([^|]+)\|([^|]+)\|([^\]]+)\]/);
+            if (match) {
+                bubble.dataset.stickerParsed = '1';
+                const emoji = match[1];
+                const label = match[2];
+                const bg = match[3];
+                bubble.style.background = 'transparent';
+                bubble.style.boxShadow = 'none';
+                bubble.style.border = 'none';
+                bubble.style.padding = '2px';
+                bubble.innerHTML =
+                    '<div class="lingo-big-sticker" style="background:' + bg + ';">' +
+                    '<span style="font-size:2.6rem;line-height:1.1;">' + emoji + '</span>' +
+                    '<span style="font-size:0.82rem;margin-top:4px;letter-spacing:0.6px;">' + label + '</span>' +
+                    '</div>';
+            }
+        });
+    }
+
+    setInterval(upgradeStickersInChat, 500);
+})();
+
