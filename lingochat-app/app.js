@@ -4436,3 +4436,135 @@ document.getElementById('reward-ad-box')?.remove();
 
     setInterval(attachReactionsToBubbles, 700);
 })();
+
+
+// ==========================================
+// إضافة 3 خاصيات متقدمة: (1. الردود السريعة ⚡ + 2. مبارزة الكلمات ⚔️ + 3. ملخص المحادثة 📝)
+// ==========================================
+(function setupDuelSummaryAndSmartReplies() {
+    if (document.getElementById('lingo-smart-replies-bar')) return;
+
+    // ------------------------------------------
+    // 1. شريط الردود الإنجليزية الذكية فوق مربع الكتابة (⚡ Quick Smart Replies)
+    // ------------------------------------------
+    const inputArea = document.querySelector('.message-input-area');
+    if (inputArea) {
+        const smartBar = document.createElement('div');
+        smartBar.id = 'lingo-smart-replies-bar';
+        smartBar.style.cssText = 'display:flex;gap:6px;padding:4px 16px 0 16px;overflow-x:auto;align-items:center;flex-wrap:wrap;';
+        inputArea.parentNode.insertBefore(smartBar, inputArea);
+
+        const replySets = {
+            question: ['That is a great question! 🤔', 'Honestly, I think so! 👍', 'Let me think about that for a second...'],
+            greeting: ['Hey! How is your day going? 👋', 'Great to chat with you today! ✨', 'Doing awesome! Ready to practice English? 🚀'],
+            default: ['Sounds really interesting! Tell me more 👀', 'I totally agree with you! 💯', 'That makes a lot of sense! 🙌']
+        };
+
+        // زرار مبارزة الكلمات السريعة (⚔️ 1v1 Word Duel) مدمج في الشريط
+        const duelTrigger = document.createElement('button');
+        duelTrigger.type = 'button';
+        duelTrigger.textContent = '⚔️ 1v1 Duel';
+        duelTrigger.style.cssText = 'background:linear-gradient(135deg,#EF4444,#F59E0B);color:#fff;border:none;border-radius:14px;padding:4px 10px;font-size:0.74rem;font-weight:800;cursor:pointer;flex-shrink:0;';
+
+        duelTrigger.onclick = function() {
+            const duels = [
+                '⚔️ [1v1 Word Duel] Quick! What is the synonym of "Exhausted"?\nA) Very happy  |  B) Extremely tired  |  C) Very fast\n(Reply with A, B, or C!)',
+                '⚔️ [1v1 Word Duel] Choose the correct English sentence:\nA) She don\'t like coffee  |  B) She doesn\'t likes coffee  |  C) She doesn\'t like coffee\n(First to answer wins +10 pts!)',
+                '⚔️ [1v1 Word Duel] What does the idiom "Piece of cake" mean?\nA) Something very easy  |  B) A delicious dessert  |  C) A hard problem\n(Reply fast!)'
+            ];
+            const box = document.getElementById('message-input');
+            if (box) {
+                box.value = duels[Math.floor(Math.random() * duels.length)];
+                box.focus();
+            }
+            if (typeof selectedPartner === 'undefined' || !selectedPartner) {
+                alert('Select a friend first, then press Send to start the 1v1 Duel!');
+            }
+        };
+
+        function updateSmartReplies() {
+            const receivedMsgs = document.querySelectorAll('.message-bubble.received');
+            const lastText = receivedMsgs.length ? receivedMsgs[receivedMsgs.length - 1].textContent.toLowerCase() : '';
+
+            let chosen = replySets.default;
+            if (lastText.includes('?')) chosen = replySets.question;
+            else if (lastText.includes('hi') || lastText.includes('hello') || lastText.includes('hey')) chosen = replySets.greeting;
+
+            smartBar.innerHTML = '';
+            smartBar.appendChild(duelTrigger);
+
+            chosen.forEach(text => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.textContent = '⚡ ' + text;
+                chip.style.cssText = 'background:rgba(255,255,255,0.88);border:1px solid #CBD5E1;color:#1E293B;border-radius:14px;padding:4px 10px;font-size:0.74rem;font-weight:600;cursor:pointer;white-space:nowrap;';
+                chip.onclick = function() {
+                    const box = document.getElementById('message-input');
+                    if (box) {
+                        box.value = text;
+                        box.focus();
+                    }
+                };
+                smartBar.appendChild(chip);
+            });
+        }
+
+        updateSmartReplies();
+        setInterval(updateSmartReplies, 3000);
+    }
+
+    // ------------------------------------------
+    // 2. زرار ملخص المحادثة الذكي في الهيدر (📝 Chat Summary & Feedback)
+    // ------------------------------------------
+    setInterval(() => {
+        const headerGroup = document.getElementById('header-action-group') || document.querySelector('.chat-header');
+        if (!headerGroup || document.getElementById('chat-summary-btn')) return;
+
+        const sumBtn = document.createElement('button');
+        sumBtn.id = 'chat-summary-btn';
+        sumBtn.type = 'button';
+        sumBtn.textContent = '📝';
+        sumBtn.title = 'Smart Chat Summary & Feedback';
+        sumBtn.style.cssText = 'width:34px;height:34px;border-radius:50%;border:1px solid #A7F3D0;background:linear-gradient(135deg,#10B981,#059669);color:#fff;font-size:15px;cursor:pointer;box-shadow:0 4px 10px rgba(16,185,129,0.25);flex-shrink:0;';
+
+        sumBtn.onclick = function() {
+            const modal = document.getElementById('custom-tool-modal');
+            const titleEl = document.getElementById('tool-modal-title');
+            const bodyEl = document.getElementById('tool-modal-body');
+            if (!modal || !titleEl || !bodyEl) return;
+
+            const sentBubbles = Array.from(document.querySelectorAll('.message-bubble.sent'));
+            const allText = sentBubbles.map(b => b.childNodes[0]?.textContent || '').join(' ').trim();
+            const words = allText ? allText.split(/\s+/).filter(w => w.length > 1) : [];
+            const uniqueWords = [...new Set(words.map(w => w.replace(/[^a-zA-Z]/g, '').toLowerCase()).filter(w => w.length > 3))];
+            const correctionsCount = document.querySelectorAll('.message-bubble.sent .grammar-suggestion, .message-bubble.sent .correction-box').length;
+            const accuracy = sentBubbles.length > 0
+                ? Math.max(40, Math.round(((sentBubbles.length - correctionsCount) / sentBubbles.length) * 100))
+                : 100;
+
+            const topVocab = uniqueWords.slice(-4).map(w =>
+                '<span style="background:#EEF2FF;color:#4338CA;padding:3px 9px;border-radius:10px;font-weight:700;font-size:0.78rem;">' + w + '</span>'
+            ).join(' ');
+
+            titleEl.textContent = '📝 Smart Session Summary & Feedback';
+            bodyEl.innerHTML =
+                '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center;">' +
+                '<div style="background:#F8FAFC;padding:10px;border-radius:12px;border:1px solid #E2E8F0;"><strong style="font-size:1.1rem;color:#4F46E5;display:block;">' + sentBubbles.length + '</strong><span style="font-size:0.72rem;color:#64748B;">Messages</span></div>' +
+                '<div style="background:#F8FAFC;padding:10px;border-radius:12px;border:1px solid #E2E8F0;"><strong style="font-size:1.1rem;color:#059669;display:block;">' + words.length + '</strong><span style="font-size:0.72rem;color:#64748B;">Words Used</span></div>' +
+                '<div style="background:#F8FAFC;padding:10px;border-radius:12px;border:1px solid #E2E8F0;"><strong style="font-size:1.1rem;color:#D97706;display:block;">' + accuracy + '%</strong><span style="font-size:0.72rem;color:#64748B;">Grammar Score</span></div>' +
+                '</div>' +
+                '<div style="background:#FFFBEB;border:1px solid #FDE68A;padding:10px;border-radius:12px;margin-bottom:10px;">' +
+                '<strong style="font-size:0.8rem;color:#92400E;display:block;margin-bottom:6px;">🌟 Key Vocabulary from Your Chat:</strong>' +
+                '<div>' + (topVocab || '<span style="font-size:0.78rem;color:#78350F;">Send a few English messages in chat first to analyze your vocabulary!</span>') + '</div>' +
+                '</div>' +
+                '<p style="font-size:0.78rem;color:#475569;margin:0;">💡 <strong>Coach Tip:</strong> Keep using full sentences and try the <strong>⚔️ 1v1 Duel</strong> button to boost your score faster!</p>';
+
+            modal.classList.add('open');
+            if (typeof launchConfettiCelebration === 'function' && sentBubbles.length > 0) {
+                launchConfettiCelebration();
+            }
+        };
+
+        headerGroup.prepend(sumBtn);
+    }, 900);
+})();
