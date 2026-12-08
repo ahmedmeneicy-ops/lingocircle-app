@@ -5618,3 +5618,106 @@ document.getElementById('reward-ad-box')?.remove();
     }, true);
 })();
 
+// ==========================================
+// إصلاح جذري ونهائي لتصحيح أسئلة (+Hints Quiz ∞) فوراً
+// ==========================================
+(function masterInfiniteQuizOverride() {
+    const bank = [
+        { q: 'Complete: "She ______ English every evening."', opts: ['studies', 'study', 'studying', 'studied'], ans: 'studies' },
+        { q: 'Complete: "They ______ on a new project right now."', opts: ['are working', 'is working', 'works', 'worked'], ans: 'are working' },
+        { q: 'What is the meaning of "Exhausted"?', opts: ['Extremely tired', 'Very hungry', 'Super fast', 'Quite angry'], ans: 'Extremely tired' },
+        { q: 'What does "Piece of cake" mean?', opts: ['Something very easy', 'A hard exam', 'An expensive meal', 'A birthday party'], ans: 'Something very easy' },
+        { q: 'Choose the right preposition: "He is interested ___ learning."', opts: ['in', 'on', 'at', 'for'], ans: 'in' },
+        { q: 'What is the meaning of "Crucial"?', opts: ['Extremely important', 'Very easy', 'Completely optional', 'Slightly late'], ans: 'Extremely important' },
+        { q: 'What does "Break the ice" mean?', opts: ['Start a friendly conversation', 'Freeze water', 'End a friendship', 'Break a glass'], ans: 'Start a friendly conversation' },
+        { q: 'Complete: "My friend ______ to Europe yesterday."', opts: ['traveled', 'travels', 'traveling', 'travel'], ans: 'traveled' },
+        { q: 'What is the meaning of "Fluent"?', opts: ['Able to speak smoothly', 'Unable to read', 'Speaking slowly', 'Always confused'], ans: 'Able to speak smoothly' },
+        { q: 'Choose the right preposition: "She is good ___ solving problems."', opts: ['at', 'in', 'with', 'on'], ans: 'at' },
+        { q: 'What does "Hit the sack" mean?', opts: ['Go to bed and sleep', 'Go to the gym', 'Start working', 'Lose a game'], ans: 'Go to bed and sleep' },
+        { q: 'What is the meaning of "Boost"?', opts: ['Increase or improve', 'Hide away', 'Slow down', 'Break apart'], ans: 'Increase or improve' }
+    ];
+
+    let count = 0;
+    let streak = 0;
+
+    function openCleanQuiz() {
+        const modal = document.getElementById('custom-tool-modal');
+        const titleEl = document.getElementById('tool-modal-title');
+        const bodyEl = document.getElementById('tool-modal-body');
+        if (!modal || !titleEl || !bodyEl) return;
+
+        count++;
+        const item = bank[Math.floor(Math.random() * bank.length)];
+        const shuffled = item.opts.slice().sort(() => Math.random() - 0.5);
+
+        titleEl.textContent = '⚡ Infinite +Hints Quiz (∞)';
+        bodyEl.innerHTML =
+            '<div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#64748B;margin-bottom:8px;">' +
+            '<span>Question #' + count + '</span><strong style="color:#D97706;">🔥 Streak: ' + streak + '</strong></div>' +
+            '<div style="font-size:0.95rem;font-weight:800;color:#0F172A;margin-bottom:12px;">' + item.q + '</div>' +
+            '<div id="master-quiz-list" style="display:flex;flex-direction:column;gap:8px;">' +
+            shuffled.map(o =>
+                '<button type="button" class="master-q-btn" style="text-align:left;padding:11px 14px;background:#F8FAFC;border:2px solid #CBD5E1;border-radius:12px;font-size:0.88rem;font-weight:700;color:#0F172A;cursor:pointer;">' + o + '</button>'
+            ).join('') +
+            '</div>' +
+            '<div id="master-quiz-result" style="margin-top:12px;padding:8px;border-radius:10px;font-size:0.86rem;font-weight:800;text-align:center;min-height:24px;"></div>';
+
+        modal.classList.add('open');
+
+        let done = false;
+        bodyEl.querySelectorAll('.master-q-btn').forEach(btn => {
+            btn.addEventListener('click', function(ev) {
+                ev.preventDefault();
+                ev.stopImmediatePropagation();
+                if (done) return;
+                done = true;
+
+                const resBox = document.getElementById('master-quiz-result');
+                if (this.textContent.trim() === item.ans) {
+                    streak++;
+                    this.style.background = '#DCFCE7';
+                    this.style.borderColor = '#16A34A';
+                    this.style.color = '#14532D';
+                    resBox.style.background = '#DCFCE7';
+                    resBox.style.color = '#15803D';
+                    resBox.textContent = '✅ صح! +1 Hint أُضيف لرصيدك...';
+
+                    // زيادة عداد Hints
+                    const badges = Array.from(document.querySelectorAll('.sidebar div, .sidebar span'));
+                    const hintBadge = badges.find(el => el.children.length === 0 && /Hints:\s*\d+/i.test(el.textContent));
+                    if (hintBadge) {
+                        const m = hintBadge.textContent.match(/(\d+)/);
+                        if (m) hintBadge.textContent = 'Hints: ' + (parseInt(m[1], 10) + 1);
+                    }
+                    if (typeof launchConfettiCelebration === 'function') launchConfettiCelebration();
+                } else {
+                    streak = 0;
+                    this.style.background = '#FEE2E2';
+                    this.style.borderColor = '#DC2626';
+                    this.style.color = '#7F1D1D';
+                    bodyEl.querySelectorAll('.master-q-btn').forEach(b => {
+                        if (b.textContent.trim() === item.ans) {
+                            b.style.background = '#DCFCE7';
+                            b.style.borderColor = '#16A34A';
+                        }
+                    });
+                    resBox.style.background = '#FEE2E2';
+                    resBox.style.color = '#B91C1C';
+                    resBox.textContent = '❌ غلط! الإجابة الصح: "' + item.ans + '"';
+                }
+
+                setTimeout(openCleanQuiz, 1400);
+            }, true);
+        });
+    }
+
+    // إلغاء أي مستمع قديم على زرار Hints Quiz وتشغيل الجديد فقط
+    document.addEventListener('click', function(e) {
+        const toolBtn = e.target.closest('.tool-icon-btn');
+        if (toolBtn && ((toolBtn.textContent || '').includes('Hints') || (toolBtn.textContent || '').includes('Quiz'))) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            openCleanQuiz();
+        }
+    }, true);
+})();
