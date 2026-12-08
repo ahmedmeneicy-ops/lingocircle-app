@@ -5860,3 +5860,90 @@ document.getElementById('reward-ad-box')?.remove();
 
     setInterval(initRealtimeNotifier, 1500);
 })();
+
+
+// ==========================================
+// ضمان ظهور الرسائل الجديدة فوراً في المحادثة بدون Refresh (Real-Time Instant Delivery)
+// ==========================================
+(function guaranteeInstantMessageDelivery() {
+    if (document.getElementById('lingo-instant-sync-active')) return;
+    const marker = document.createElement('meta');
+    marker.id = 'lingo-instant-sync-active';
+    document.head.appendChild(marker);
+
+    const renderedMsgIds = new Set();
+
+    function appendMessageBubbleInstantly(msg) {
+        if (!msg || !msg.id || renderedMsgIds.has(String(msg.id))) return;
+        if (typeof selectedPartner === 'undefined' || !selectedPartner) return;
+        if (typeof currentUser === 'undefined' || !currentUser) return;
+
+        // التأكد أن الرسالة تخص المحادثة المفتوحة حالياً
+        const isThisChat =
+            (msg.sender_id === selectedPartner.id && msg.receiver_id === currentUser.id) ||
+            (msg.sender_id === currentUser.id && msg.receiver_id === selectedPartner.id);
+
+        if (!isThisChat) return;
+
+        // منع التكرار إذا كانت الدالة الأصلية قد رسمت الرسالة بالفعل
+        const container = document.getElementById('messages-container') || document.querySelector('.messages-container');
+        if (!container) return;
+
+        const existingTexts = Array.from(container.querySelectorAll('.message-bubble')).slice(-4).map(el => el.textContent);
+        if (existingTexts.some(t => t.includes(msg.content))) {
+            renderedMsgIds.add(String(msg.id));
+            return;
+        }
+
+        renderedMsgIds.add(String(msg.id));
+
+        const isMine = msg.sender_id === currentUser.id;
+        const bubble = document.createElement('div');
+        bubble.className = 'message-bubble ' + (isMine ? 'sent' : 'received');
+        bubble.textContent = msg.content || '';
+
+        container.appendChild(bubble);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // 1. الاستماع الفوري عبر قناة Supabase Realtime
+    let syncChannel = null;
+    function startRealtimeSync() {
+        if (syncChannel || typeof supabaseClient === 'undefined' || typeof currentUser === 'undefined' || !currentUser) return;
+
+        syncChannel = supabaseClient
+            .channel('instant-chat-delivery-' + currentUser.id)
+            .on('postgres_changes', {
+                event: 'INSERT',
+                schema: 'public',
+                table: 'messages'
+            }, payload => {
+                if (payload && payload.new) {
+                    appendMessageBubbleInstantly(payload.new);
+                }
+            })
+            .subscribe();
+    }
+
+    // 2. شبكة أمان إضافية: فحص ذكي خفيف كل ثانيتين للمحادثة المفتوحة فقط لضمان عدم ضياع أي رسالة
+    async function fallbackLiveCheck() {
+        if (typeof supabaseClient === 'undefined' || typeof currentUser === 'undefined' || !currentUser) return;
+        if (typeof selectedPartner === 'undefined' || !selectedPartner) return;
+
+        try {
+            const { data } = await supabaseClient
+                .from('messages')
+                .select('*')
+                .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${selectedPartner.id}),and(sender_id.eq.${selectedPartner.id},receiver_id.eq.${currentUser.id})`)
+                .order('created_at', { ascending: false })
+                .limit(5);
+
+            if (data && data.length) {
+                data.reverse().forEach(m => appendMessageBubbleInstantly(m));
+            }
+        } catch (e) {}
+    }
+
+    setInterval(startRealtimeSync, 1500);
+    setInterval(fallbackLiveCheck, 2200);
+})();
