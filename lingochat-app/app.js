@@ -4744,3 +4744,147 @@ document.getElementById('reward-ad-box')?.remove();
         if (e.key === 'Enter' && !e.shiftKey) typingStartTime = null;
     });
 })();
+
+
+// ==========================================
+// إعادة تصميم الجزء الأيسر بالكامل بنظام Bento Modern Sidebar v3.0
+// ==========================================
+(function redesignLeftSidebarBentoV3() {
+    if (document.getElementById('lingo-bento-sidebar-v3')) return;
+
+    const style = document.createElement('style');
+    style.id = 'lingo-bento-sidebar-v3';
+    style.textContent = `
+        /* 1. الإطار العام للشريط الجانبي الأيسر */
+        .sidebar {
+            width: 330px !important;
+            background: linear-gradient(180deg, rgba(248, 250, 252, 0.95) 0%, rgba(238, 242, 255, 0.92) 100%) !important;
+            backdrop-filter: blur(18px) !important;
+            border-right: 1px solid rgba(99, 102, 241, 0.18) !important;
+            padding: 12px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 8px !important;
+        }
+
+        /* 2. بطاقة البروفايل العلوية الفخمة */
+        .sidebar > div:first-child {
+            background: linear-gradient(135deg, #1E1B4B 0%, #312E81 60%, #4338CA 100%) !important;
+            color: #FFFFFF !important;
+            padding: 10px 12px !important;
+            border-radius: 16px !important;
+            box-shadow: 0 8px 20px rgba(49, 46, 129, 0.22) !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        }
+        .sidebar > div:first-child * {
+            color: #FFFFFF !important;
+        }
+
+        /* 3. شبكة Bento المدمجة لكارتي الأخطاء والدوري جنباً إلى جنب */
+        #bento-stats-row {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 8px !important;
+            width: 100% !important;
+        }
+        #bento-stats-row > div {
+            margin: 0 !important;
+            padding: 9px 10px !important;
+            border-radius: 14px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            gap: 6px !important;
+            font-size: 0.75rem !important;
+        }
+        #bento-stats-row button {
+            width: 100% !important;
+            padding: 5px 8px !important;
+            font-size: 0.72rem !important;
+            border-radius: 10px !important;
+        }
+
+        /* 4. شريط كود الغرفة المدمج */
+        .sidebar input[placeholder*="6-digit"],
+        .sidebar input[id*="friend-code"] {
+            border-radius: 10px !important;
+            padding: 6px 10px !important;
+            font-size: 0.78rem !important;
+            background: #FFFFFF !important;
+            border: 1px solid #CBD5E1 !important;
+        }
+
+        /* 5. شريط الأدوات المصغر الأنيق (4 أعمدة مضغوطة) */
+        #tools-dock {
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 6px !important;
+            margin: 4px 0 !important;
+        }
+        .tool-icon-btn {
+            min-height: 50px !important;
+            padding: 6px 2px !important;
+            border-radius: 12px !important;
+            background: rgba(255, 255, 255, 0.9) !important;
+            border: 1px solid rgba(203, 213, 225, 0.8) !important;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03) !important;
+        }
+        .tool-icon-btn:hover {
+            background: linear-gradient(135deg, #EEF2FF, #E0E7FF) !important;
+            border-color: #6366F1 !important;
+            transform: translateY(-2px) !important;
+        }
+        .tool-icon-btn .emoji {
+            font-size: 1.1rem !important;
+        }
+        .tool-icon-btn .label {
+            font-size: 0.65rem !important;
+            font-weight: 800 !important;
+        }
+
+        /* 6. كروت الأصدقاء التفاعلية الحديثة */
+        .friend-item {
+            background: rgba(255, 255, 255, 0.88) !important;
+            border: 1px solid rgba(226, 232, 240, 0.9) !important;
+            border-radius: 13px !important;
+            padding: 8px 10px !important;
+            margin-bottom: 6px !important;
+            transition: all 0.2s ease !important;
+        }
+        .friend-item:hover {
+            transform: translateX(4px) !important;
+            border-color: #6366F1 !important;
+            background: #FFFFFF !important;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.12) !important;
+        }
+
+        /* دعم الوضع الليلي والنيون للشريط الأيسر الجديد */
+        body.dark-theme .sidebar,
+        body.decor-neon .sidebar {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 27, 75, 0.92) 100%) !important;
+            border-right-color: rgba(139, 92, 246, 0.3) !important;
+        }
+        body.dark-theme .friend-item,
+        body.decor-neon .friend-item {
+            background: rgba(30, 41, 59, 0.85) !important;
+            border-color: #334155 !important;
+            color: #F8FAFC !important;
+        }
+    `;
+    document.head.appendChild(style);
+
+    // تجميع كارت الأخطاء وكارت Global Arena جنباً إلى جنب في صف Bento واحد
+    const sidebar = document.querySelector('.sidebar');
+    if (sidebar && !document.getElementById('bento-stats-row')) {
+        const directDivs = Array.from(sidebar.children).filter(el => el.tagName === 'DIV');
+        if (directDivs.length >= 3) {
+            const mistakesCard = directDivs[1];
+            const arenaCard = directDivs[2];
+            const bentoRow = document.createElement('div');
+            bentoRow.id = 'bento-stats-row';
+            sidebar.insertBefore(bentoRow, mistakesCard);
+            bentoRow.appendChild(mistakesCard);
+            bentoRow.appendChild(arenaCard);
+        }
+    }
+})();
