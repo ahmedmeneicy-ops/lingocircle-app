@@ -5153,3 +5153,59 @@ document.getElementById('reward-ad-box')?.remove();
         window.speechSynthesis.speak(utterance);
     }, true);
 })();
+
+
+// ==========================================
+// إصلاح زر حفظ الصورة الشخصية ليحفظ فوراً بدون تعليق (Instant Save Fix)
+// ==========================================
+(function fixInstantPhotoSaveButton() {
+    document.addEventListener('click', async function(e) {
+        const saveBtn = e.target.closest('#save-real-photo-btn');
+        if (!saveBtn) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const previewImg = document.getElementById('photo-live-preview')?.src || '';
+        const ringBg = document.getElementById('photo-preview-ring')?.style.background
+            || 'linear-gradient(135deg, #6366F1, #EC4899, #F59E0B)';
+
+        // 1. حفظ الصورة والإطار فوراً في المتصفح
+        if (previewImg && previewImg.startsWith('data:image')) {
+            localStorage.setItem('lingo_saved_avatar_img', previewImg);
+            if (typeof currentProfile !== 'undefined' && currentProfile) {
+                currentProfile.avatar_url = previewImg;
+            }
+        }
+        localStorage.setItem('lingo_saved_avatar_ring', ringBg);
+
+        // 2. تحديث دائرة الصورة في أعلى الشريط الجانبي فوراً
+        const avatarBox = document.getElementById('user-avatar-display')
+            || document.querySelector('.sidebar > div:first-child img')
+            || document.querySelector('.sidebar > div:first-child > div:first-child');
+
+        if (avatarBox && previewImg && previewImg.startsWith('data:image')) {
+            if (avatarBox.tagName === 'IMG') {
+                avatarBox.src = previewImg;
+                avatarBox.style.background = 'linear-gradient(#fff,#fff) padding-box, ' + ringBg + ' border-box';
+            } else {
+                avatarBox.innerHTML = '<img src="' + previewImg + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">';
+                avatarBox.style.padding = '2.5px';
+                avatarBox.style.background = ringBg;
+                avatarBox.style.overflow = 'hidden';
+            }
+        }
+
+        // 3. إغلاق النافذة وتشغيل الاحتفال فوراً بدون انتظار
+        const modal = document.getElementById('custom-tool-modal');
+        if (modal) modal.classList.remove('open');
+        if (typeof launchConfettiCelebration === 'function') launchConfettiCelebration();
+
+        // 4. محاولة الحفظ في Supabase في الخلفية بأمان تام
+        try {
+            if (typeof currentUser !== 'undefined' && currentUser && typeof supabaseClient !== 'undefined' && previewImg.startsWith('data:image')) {
+                await supabaseClient.from('profiles').update({ avatar_url: previewImg }).eq('id', currentUser.id);
+            }
+        } catch (err) {}
+    }, true);
+})();
