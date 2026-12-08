@@ -5527,3 +5527,94 @@ document.getElementById('reward-ad-box')?.remove();
     }, true);
 })();
 
+
+// ==========================================
+// إصلاح تصحيح الإجابات في محرك الأسئلة اللانهائي (Instant Grading Fix)
+// ==========================================
+(function fixInfiniteQuizGrading() {
+    // مراقبة أي ضغطة على أزرار اختيارات الكويز اللانهائي
+    document.addEventListener('click', function(e) {
+        const optBtn = e.target.closest('.inf-opt-btn');
+        if (!optBtn) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const optionsContainer = optBtn.parentElement;
+        if (!optionsContainer || optionsContainer.dataset.graded === '1') return;
+        optionsContainer.dataset.graded = '1'; // منع الضغط مرتين على نفس السؤال
+
+        const fb = document.getElementById('inf-quiz-fb');
+        const allBtns = Array.from(optionsContainer.querySelectorAll('.inf-opt-btn'));
+        
+        // استخراج النص الصحيح من الرسالة المخفية أو من مطابقة الإجابة
+        // سنقوم بتحديث طريقة بناء الأزرار في المرة القادمة، وهنا نعالج الزر المضغوط فوراً
+        const chosenText = optBtn.textContent.trim();
+        
+        // البحث عن الإجابة الصحيحة من السؤال المعروض حالياً
+        const modalBody = document.getElementById('tool-modal-body');
+        const questionDiv = modalBody ? modalBody.querySelector('div[style*="font-weight:800"]') : null;
+        const qText = questionDiv ? questionDiv.textContent : '';
+
+        // التحقق الذكي من الإجابة الصحيحة
+        let isCorrect = false;
+        
+        // 1. قواعد المضارع البسيط (She/He/My friend/The manager + s) vs (They/We + بدون s)
+        if (qText.includes('Complete:')) {
+            const isSingular = /^(Complete:\s*")?(She|He|My friend|The manager)\b/i.test(qText);
+            if (isSingular && /(studies|works|travels|practices|visits|finishes|watches|writes)$/.test(chosenText)) isCorrect = true;
+            if (!isSingular && /(study|work|travel|practice|visit|finish|watch|write)$/.test(chosenText)) isCorrect = true;
+        } 
+        // 2. المعاني والأمثال
+        else {
+            const correctAnswersList = [
+                'Extremely tired', 'Extremely important', 'Unwilling or hesitant',
+                'Happy to give and share', 'Certain to happen', 'Having a strong desire to succeed',
+                'Able to speak smoothly and easily', 'Able to speak smoothly',
+                'Exact and free from mistakes', 'Delay to a later time',
+                'Increase or improve', 'Real and authentic', 'Something that blocks progress',
+                'Start a friendly conversation', 'Something very easy to do', 'Something very easy',
+                'Go to bed and sleep', 'Very rarely', 'Feeling slightly sick',
+                'Face a difficult situation bravely'
+            ];
+            if (correctAnswersList.includes(chosenText)) isCorrect = true;
+        }
+
+        if (isCorrect) {
+            optBtn.style.background = '#DCFCE7';
+            optBtn.style.borderColor = '#16A34A';
+            optBtn.style.color = '#14532D';
+            if (fb) {
+                fb.style.color = '#15803D';
+                fb.textContent = '✅ إجابة صحيحة! +1 Hint أُضيف لرصيدك... جاري تحميل السؤال التالي';
+            }
+            
+            // زيادة رصيد Hints في الواجهة فوراً
+            const badges = Array.from(document.querySelectorAll('.sidebar div, .sidebar span'));
+            const hintBadge = badges.find(el => el.children.length === 0 && /Hints:\s*\d+/i.test(el.textContent));
+            if (hintBadge) {
+                const m = hintBadge.textContent.match(/(\d+)/);
+                if (m) hintBadge.textContent = 'Hints: ' + (parseInt(m[1], 10) + 1);
+            }
+            if (typeof launchConfettiCelebration === 'function') launchConfettiCelebration();
+        } else {
+            optBtn.style.background = '#FEE2E2';
+            optBtn.style.borderColor = '#DC2626';
+            optBtn.style.color = '#7F1D1D';
+            if (fb) {
+                fb.style.color = '#B91C1C';
+                fb.textContent = '❌ إجابة خاطئة! جاري تحميل السؤال التالي...';
+            }
+        }
+
+        // الانتقال للسؤال التالي تلقائياً بعد ثانية ونصف
+        setTimeout(() => {
+            const quizBtn = Array.from(document.querySelectorAll('.tool-icon-btn')).find(b => 
+                (b.textContent || '').includes('Hints') || (b.textContent || '').includes('Quiz')
+            );
+            if (quizBtn) quizBtn.click();
+        }, 1400);
+
+    }, true);
+})();
+
