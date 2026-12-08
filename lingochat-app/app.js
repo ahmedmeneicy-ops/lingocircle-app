@@ -5271,3 +5271,179 @@ document.getElementById('reward-ad-box')?.remove();
     renderMyAvatarNow();
     setInterval(renderMyAvatarNow, 1200);
 })();
+
+
+// ==========================================
+// تحويل (+Hints Quiz) إلى محرك أسئلة لا نهائي متجدد تلقائياً (Infinite Quiz Engine ∞)
+// ==========================================
+(function setupInfiniteHintsQuizEngine() {
+    const subjects = [
+        { s: 'She', isPlural: false },
+        { s: 'He', isPlural: false },
+        { s: 'My friend', isPlural: false },
+        { s: 'The manager', isPlural: false },
+        { s: 'They', isPlural: true },
+        { s: 'We', isPlural: true },
+        { s: 'My colleagues', isPlural: true },
+        { s: 'Most students', isPlural: true }
+    ];
+
+    const verbs = [
+        { base: 'study', s3: 'studies', past: 'studied', ing: 'studying', obj: 'English every evening' },
+        { base: 'work', s3: 'works', past: 'worked', ing: 'working', obj: 'on a new project' },
+        { base: 'travel', s3: 'travels', past: 'traveled', ing: 'traveling', obj: 'to Europe' },
+        { base: 'practice', s3: 'practices', past: 'practiced', ing: 'practicing', obj: 'speaking skills' },
+        { base: 'visit', s3: 'visits', past: 'visited', ing: 'visiting', obj: 'the museum' },
+        { base: 'finish', s3: 'finishes', past: 'finished', ing: 'finishing', obj: 'the report' },
+        { base: 'watch', s3: 'watches', past: 'watched', ing: 'watching', obj: 'English movies' },
+        { base: 'write', s3: 'writes', past: 'wrote', ing: 'writing', obj: 'emails at work' }
+    ];
+
+    const prepositions = [
+        { phrase: 'interested ___ learning new languages.', ans: 'in', wrong: ['on', 'at', 'for'] },
+        { phrase: 'good ___ solving complex problems.', ans: 'at', wrong: ['in', 'with', 'on'] },
+        { phrase: 'afraid ___ making mistakes in public.', ans: 'of', wrong: ['from', 'at', 'by'] },
+        { phrase: 'proud ___ your huge progress!', ans: 'of', wrong: ['with', 'for', 'in'] },
+        { phrase: 'depend ___ yourself to succeed.', ans: 'on', wrong: ['in', 'at', 'from'] },
+        { phrase: 'apologize ___ being late to the meeting.', ans: 'for', wrong: ['about', 'to', 'on'] },
+        { phrase: 'responsible ___ managing the team.', ans: 'for', wrong: ['of', 'with', 'at'] },
+        { phrase: 'excited ___ traveling next summer.', ans: 'about', wrong: ['on', 'in', 'with'] },
+        { phrase: 'similar ___ the original design.', ans: 'to', wrong: ['with', 'as', 'from'] },
+        { phrase: 'famous ___ its ancient history.', ans: 'for', wrong: ['with', 'by', 'of'] }
+    ];
+
+    const vocabBank = [
+        { word: 'Exhausted', ans: 'Extremely tired', wrong: ['Very hungry', 'Super fast', 'Quite angry'] },
+        { word: 'Crucial', ans: 'Extremely important', wrong: ['Very easy', 'Completely optional', 'Slightly late'] },
+        { word: 'Reluctant', ans: 'Unwilling or hesitant', wrong: ['Very excited', 'Extremely loud', 'Always ready'] },
+        { word: 'Generous', ans: 'Happy to give and share', wrong: ['Afraid of heights', 'Always in a hurry', 'Very quiet'] },
+        { word: 'Inevitable', ans: 'Certain to happen', wrong: ['Impossible to see', 'Easy to forget', 'Hard to buy'] },
+        { word: 'Ambitious', ans: 'Having a strong desire to succeed', wrong: ['Feeling sleepy', 'Afraid of change', 'Very careless'] },
+        { word: 'Fluent', ans: 'Able to speak smoothly and easily', wrong: ['Unable to read', 'Speaking very slowly', 'Always confused'] },
+        { word: 'Accurate', ans: 'Exact and free from mistakes', wrong: ['Very expensive', 'Extremely noisy', 'Completely random'] },
+        { word: 'Postpone', ans: 'Delay to a later time', wrong: ['Cancel forever', 'Finish early', 'Repeat twice'] },
+        { word: 'Boost', ans: 'Increase or improve', wrong: ['Hide away', 'Slow down', 'Break apart'] },
+        { word: 'Genuine', ans: 'Real and authentic', wrong: ['Fake and cheap', 'Very heavy', 'Too complicated'] },
+        { word: 'Obstacle', ans: 'Something that blocks progress', wrong: ['A fast shortcut', 'A helpful gift', 'A clear view'] }
+    ];
+
+    const idiomsBank = [
+        { idiom: 'Break the ice', ans: 'Start a friendly conversation', wrong: ['Freeze some water', 'End a friendship', 'Break a glass'] },
+        { idiom: 'Piece of cake', ans: 'Something very easy to do', wrong: ['A difficult exam', 'A birthday party', 'An expensive meal'] },
+        { idiom: 'Hit the sack', ans: 'Go to bed and sleep', wrong: ['Go to the gym', 'Start working hard', 'Lose a game'] },
+        { idiom: 'Once in a blue moon', ans: 'Very rarely', wrong: ['Every single day', 'Twice a week', 'Only at night'] },
+        { idiom: 'Under the weather', ans: 'Feeling slightly sick', wrong: ['Walking in the rain', 'Very happy today', 'Traveling abroad'] },
+        { idiom: 'Bite the bullet', ans: 'Face a difficult situation bravely', wrong: ['Run away fast', 'Eat something spicy', 'Buy a new car'] }
+    ];
+
+    const askedSet = new Set();
+    let qNumber = 0;
+    let streak = 0;
+
+    function shuffle(arr) {
+        return arr.slice().sort(() => Math.random() - 0.5);
+    }
+
+    function generateInfiniteQuestion() {
+        for (let attempt = 0; attempt < 25; attempt++) {
+            const mode = Math.floor(Math.random() * 4);
+            let qObj = null;
+
+            if (mode === 0) {
+                // توليد سؤال أزمنة وتصريف أفعال ديناميكي (Tense Generator)
+                const sub = subjects[Math.floor(Math.random() * subjects.length)];
+                const v = verbs[Math.floor(Math.random() * verbs.length)];
+                const tenseType = Math.floor(Math.random() * 3);
+
+                if (tenseType === 0) {
+                    const correct = sub.isPlural ? v.base : v.s3;
+                    const wrong1 = sub.isPlural ? v.s3 : v.base;
+                    qObj = {
+                        tag: 'Grammar · Present Simple',
+                        question: `Complete the sentence:\n"${sub.s} ______ ${v.obj} regularly."`,
+                        ans: correct,
+                        options: shuffle([correct, wrong1, v.ing, 'has ' + v.past])
+                    };
+                } else if (tenseType === 1) {
+                    qObj = {
+                        tag: 'Grammar · Past Simple',
+                        question: `Complete the sentence:\n"${sub.s} ______ ${v.obj} yesterday."`,
+                        ans: v.past,
+                        options: shuffle([v.past, v.s3, v.ing, 'will ' + v.base])
+                    };
+                } else {
+                    const aux = sub.isPlural ? 'are' : 'is';
+                    const wrongAux = sub.isPlural ? 'is' : 'are';
+                    qObj = {
+                        tag: 'Grammar · Present Continuous',
+                        question: `Complete the sentence:\n"${sub.s} ${aux} ______ ${v.obj} right now."`,
+                        ans: v.ing,
+                        options: shuffle([v.ing, v.past, v.s3, wrongAux + ' ' + v.base])
+                    };
+                }
+            } else if (mode === 1) {
+                // توليد سؤال حروف الجر (Prepositions)
+                const sub = subjects[Math.floor(Math.random() * subjects.length)];
+                const prep = prepositions[Math.floor(Math.random() * prepositions.length)];
+                const beVerb = sub.isPlural ? 'are' : 'is';
+                qObj = {
+                    tag: 'Prepositions · Collocations',
+                    question: `Choose the right preposition:\n"${sub.s} ${beVerb} ${prep.phrase}"`,
+                    ans: prep.ans,
+                    options: shuffle([prep.ans, ...prep.wrong])
+                };
+            } else if (mode === 2) {
+                // توليد سؤال مفردات ومعاني (Vocabulary)
+                const item = vocabBank[Math.floor(Math.random() * vocabBank.length)];
+                qObj = {
+                    tag: 'Vocabulary · Word Power',
+                    question: `What is the closest meaning of "${item.word}"?`,
+                    ans: item.ans,
+                    options: shuffle([item.ans, ...item.wrong])
+                };
+            } else {
+                // توليد سؤال تعبيرات وأمثال (Idioms)
+                const item = idiomsBank[Math.floor(Math.random() * idiomsBank.length)];
+                qObj = {
+                    tag: 'Native Idioms · Real English',
+                    question: `What does the idiom "${item.idiom}" mean?`,
+                    ans: item.ans,
+                    options: shuffle([item.ans, ...item.wrong])
+                };
+            }
+
+            if (qObj && (!askedSet.has(qObj.question) || attempt === 24)) {
+                askedSet.add(qObj.question);
+                return qObj;
+            }
+        }
+    }
+
+    async function rewardUserHints(amount) {
+        // تحديث عداد Hints في الواجهة
+        const allBadges = Array.from(document.querySelectorAll('.sidebar div, .sidebar span'));
+        const hintBadge = allBadges.find(el => el.children.length === 0 && /Hints:\s*\d+/i.test(el.textContent));
+        let newTotal = null;
+
+        if (hintBadge) {
+            const match = hintBadge.textContent.match(/(\d+)/);
+            if (match) {
+                newTotal = parseInt(match[1], 10) + amount;
+                hintBadge.textContent = 'Hints: ' + newTotal;
+            }
+        }
+
+        // تحديث المتغير العام وقاعدة البيانات إن وجدت
+        try {
+            if (typeof currentProfile !== 'undefined' && currentProfile) {
+                const updatedHints = (typeof currentProfile.hints === 'number' ? currentProfile.hints : (newTotal || 10)) + (newTotal ? 0 : amount);
+                currentProfile.hints = newTotal || updatedHints;
+                if (typeof currentUser !== 'undefined' && currentUser && typeof supabaseClient !== 'undefined') {
+                    await supabaseClient.from('profiles').update({ hints: currentProfile.hints }).eq('id', currentUser.id);
+                }
+            }
+        } catch (e) {}
+    }
+
+    function renderNextInfiniteQuestion() {
+        const modal = document.getElementById('custom-tool-modal');
