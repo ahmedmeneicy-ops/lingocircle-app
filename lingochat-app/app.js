@@ -5446,4 +5446,84 @@ document.getElementById('reward-ad-box')?.remove();
     }
 
     function renderNextInfiniteQuestion() {
-        const modal = document.getElementById('custom-tool-modal');
+                const modal = document.getElementById('custom-tool-modal');
+        const titleEl = document.getElementById('tool-modal-title');
+        const bodyEl = document.getElementById('tool-modal-body');
+        if (!modal || !titleEl || !bodyEl) return;
+
+        qNumber++;
+        const q = generateInfiniteQuestion();
+
+        titleEl.textContent = '⚡ Infinite +Hints Quiz (∞)';
+        bodyEl.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:0.75rem;">' +
+            '<span style="background:#EEF2FF;color:#4338CA;padding:3px 9px;border-radius:10px;font-weight:800;">Question #' + qNumber + ' · ' + q.tag + '</span>' +
+            '<span style="background:#FEF3C7;color:#92400E;padding:3px 9px;border-radius:10px;font-weight:800;">🔥 Streak: ' + streak + '</span>' +
+            '</div>' +
+            '<div style="background:#F8FAFC;border:1px solid #E2E8F0;padding:12px;border-radius:12px;font-size:0.9rem;font-weight:700;color:#0F172A;margin-bottom:12px;white-space:pre-line;">' +
+            q.question +
+            '</div>' +
+            '<div id="inf-quiz-options" style="display:flex;flex-direction:column;gap:8px;">' +
+            q.options.map(opt =>
+                '<button type="button" class="inf-opt-btn" data-val="' + opt.replace(/"/g, '&quot;') + '" style="text-align:left;padding:10px 12px;background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:11px;font-size:0.84rem;font-weight:700;color:#1E293B;cursor:pointer;">' +
+                opt +
+                '</button>'
+            ).join('') +
+            '</div>' +
+            '<div id="inf-quiz-feedback" style="margin-top:10px;font-size:0.82rem;font-weight:800;text-align:center;"></div>';
+
+        modal.classList.add('open');
+
+        let answered = false;
+        bodyEl.querySelectorAll('.inf-opt-btn').forEach(btn => {
+            btn.onclick = function() {
+                if (locked) return;
+                answered = true;
+
+                const chosen = this.dataset.val;
+                const fb = document.getElementById('inf-quiz-feedback');
+
+                if (chosen === q.ans) {
+                    streak++;
+                    const bonus = (streak % 3 === 0) ? 2 : 1;
+                    this.style.background = '#DCFCE7';
+                    this.style.borderColor = '#16A34A';
+                    this.style.color = '#14532D';
+                    fb.style.color = '#15803D';
+                    fb.textContent = bonus === 2
+                        ? '🎉 3-Streak Bonus! +2 Hints Added! Loading next...'
+                        : '✅ Spot on! +1 Hint Added! Loading next...';
+                    rewardUserHints(bonus);
+                    if (typeof launchConfettiCelebration === 'function') launchConfettiCelebration();
+                } else {
+                    streak = 0;
+                    this.style.background = '#FEE2E2';
+                    this.style.borderColor = '#DC2626';
+                    this.style.color = '#7F1D1D';
+                    bodyEl.querySelectorAll('.inf-opt-btn').forEach(b => {
+                        if (b.dataset.val === q.ans) {
+                            b.style.background = '#DCFCE7';
+                            b.style.borderColor = '#16A34A';
+                        }
+                    });
+                    fb.style.color = '#B91C1C';
+                    fb.textContent = '❌ Correct answer: "' + q.ans + '". Next question coming up...';
+                }
+
+                setTimeout(renderNextInfiniteQuestion, 1300);
+            };
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        const toolBtn = e.target.closest('.tool-icon-btn');
+        if (!toolBtn) return;
+        const label = toolBtn.textContent || '';
+        if (label.includes('Hints') || label.includes('Quiz')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            renderNextInfiniteQuestion();
+        }
+    }, true);
+})();
+
