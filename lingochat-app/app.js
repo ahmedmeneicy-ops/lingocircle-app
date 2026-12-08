@@ -4991,3 +4991,101 @@ document.getElementById('reward-ad-box')?.remove();
         };
     };
 })();
+
+
+// ==========================================
+// إضافة زرار النطق الصوتي الأمريكي (عادي 🔊 وبطيء 🐢) لكل رسالة في الشات
+// ==========================================
+(function setupNativeVoicePronunciation() {
+    if (document.getElementById('lingo-voice-tts-style')) return;
+
+    const style = document.createElement('style');
+    style.id = 'lingo-voice-tts-style';
+    style.textContent = `
+        .msg-tts-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .msg-tts-btn {
+            background: rgba(15, 23, 42, 0.14) !important;
+            border: none !important;
+            border-radius: 10px !important;
+            padding: 2px 6px !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            cursor: pointer !important;
+            color: inherit !important;
+            box-shadow: none !important;
+        }
+        .message-bubble.sent .msg-tts-btn {
+            background: rgba(255, 255, 255, 0.22) !important;
+            color: #FFFFFF !important;
+        }
+        .msg-tts-btn:hover {
+            transform: scale(1.12) !important;
+        }
+    `;
+    document.head.appendChild(style);
+
+    function speakEnglishText(text, rate) {
+        if (!('speechSynthesis' in window)) {
+            return alert('Your browser does not support voice pronunciation.');
+        }
+        window.speechSynthesis.cancel();
+        const cleanText = text.replace(/✨\s*Natural:|👍|❤️|😂|🔥|👏/g, '').trim();
+        if (!cleanText) return;
+
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'en-US';
+        utterance.rate = rate;
+
+        const voices = window.speechSynthesis.getVoices();
+        const usVoice = voices.find(v => v.lang.includes('en-US') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha')));
+        if (usVoice) utterance.voice = usVoice;
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function attachVoiceButtonsToMessages() {
+        document.querySelectorAll('.message-bubble').forEach(bubble => {
+            if (bubble.dataset.hasTtsBtn) return;
+            bubble.dataset.hasTtsBtn = '1';
+
+            const group = document.createElement('span');
+            group.className = 'msg-tts-group';
+
+            const normalBtn = document.createElement('button');
+            normalBtn.type = 'button';
+            normalBtn.className = 'msg-tts-btn';
+            normalBtn.textContent = '🔊';
+            normalBtn.title = 'Listen (Normal Speed)';
+            normalBtn.onclick = function(e) {
+                e.stopPropagation();
+                const clone = bubble.cloneNode(true);
+                clone.querySelectorAll('.msg-tts-group, .msg-react-bar, .msg-reaction-badge').forEach(el => el.remove());
+                speakEnglishText(clone.textContent, 1.0);
+            };
+
+            const slowBtn = document.createElement('button');
+            slowBtn.type = 'button';
+            slowBtn.className = 'msg-tts-btn';
+            slowBtn.textContent = '🐢';
+            slowBtn.title = 'Listen Slowly (0.65x)';
+            slowBtn.onclick = function(e) {
+                e.stopPropagation();
+                const clone = bubble.cloneNode(true);
+                clone.querySelectorAll('.msg-tts-group, .msg-react-bar, .msg-reaction-badge').forEach(el => el.remove());
+                speakEnglishText(clone.textContent, 0.65);
+            };
+
+            group.appendChild(normalBtn);
+            group.appendChild(slowBtn);
+            bubble.appendChild(group);
+        });
+    }
+
+    setInterval(attachVoiceButtonsToMessages, 700);
+})();
