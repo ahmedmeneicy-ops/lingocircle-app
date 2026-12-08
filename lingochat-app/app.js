@@ -5089,3 +5089,67 @@ document.getElementById('reward-ad-box')?.remove();
 
     setInterval(attachVoiceButtonsToMessages, 700);
 })();
+// ==========================================
+// تحديث زرار النطق الصوتي ليدعم الإيقاف الفوري (⏹️ Stop) أثناء التشغيل
+// ==========================================
+(function enableInstantStopForVoiceTTS() {
+    let activeBtn = null;
+
+    function resetAllTtsButtons() {
+        document.querySelectorAll('.msg-tts-btn').forEach(btn => {
+            if (btn.dataset.origIcon) {
+                btn.textContent = btn.dataset.origIcon;
+            }
+        });
+        activeBtn = null;
+    }
+
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.msg-tts-btn');
+        if (!btn) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        if (!btn.dataset.origIcon) {
+            btn.dataset.origIcon = btn.textContent;
+        }
+
+        // إذا كان الصوت يعمل حالياً على نفس الزرار -> أوقفه فوراً
+        if (window.speechSynthesis.speaking && activeBtn === btn) {
+            window.speechSynthesis.cancel();
+            resetAllTtsButtons();
+            return;
+        }
+
+        // إيقاف أي صوت سابق قبل بدء الجديد
+        window.speechSynthesis.cancel();
+        resetAllTtsButtons();
+
+        const bubble = btn.closest('.message-bubble');
+        if (!bubble) return;
+
+        const clone = bubble.cloneNode(true);
+        clone.querySelectorAll('.msg-tts-group, .msg-react-bar, .msg-reaction-badge').forEach(el => el.remove());
+        const cleanText = clone.textContent.replace(/✨\s*Natural:|👍|❤️|😂|🔥|👏/g, '').trim();
+        if (!cleanText) return;
+
+        const rate = btn.dataset.origIcon === '🐢' ? 0.65 : 1.0;
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'en-US';
+        utterance.rate = rate;
+
+        const voices = window.speechSynthesis.getVoices();
+        const usVoice = voices.find(v => v.lang.includes('en-US') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha')));
+        if (usVoice) utterance.voice = usVoice;
+
+        // تحويل الزرار إلى علامة إيقاف ⏹️ أثناء النطق
+        activeBtn = btn;
+        btn.textContent = '⏹️';
+
+        utterance.onend = resetAllTtsButtons;
+        utterance.onerror = resetAllTtsButtons;
+
+        window.speechSynthesis.speak(utterance);
+    }, true);
+})();
