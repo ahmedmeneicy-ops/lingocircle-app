@@ -4888,3 +4888,106 @@ document.getElementById('reward-ad-box')?.remove();
         }
     }
 })();
+
+
+// ==========================================
+// أستوديو رفع الصورة الشخصية الحقيقية مع معاينة حية وإطارات مضيئة (Real Photo Upload Studio 📸)
+// ==========================================
+(function setupRealProfilePhotoUploader() {
+    const oldBtn = document.getElementById('avatar-studio-fab');
+    if (!oldBtn) return;
+
+    const cleanBtn = oldBtn.cloneNode(true);
+    cleanBtn.textContent = '📸';
+    cleanBtn.title = 'Upload Profile Photo & Frame';
+    oldBtn.parentNode.replaceChild(cleanBtn, oldBtn);
+
+    let selectedPhotoDataUrl = null;
+    let selectedRingStyle = 'linear-gradient(135deg, #6366F1, #EC4899, #F59E0B)';
+
+    cleanBtn.onclick = function() {
+        const modal = document.getElementById('custom-tool-modal');
+        const titleEl = document.getElementById('tool-modal-title');
+        const bodyEl = document.getElementById('tool-modal-body');
+        if (!modal || !titleEl || !bodyEl) return;
+
+        const currentImg = document.getElementById('user-avatar-display')?.src || '';
+
+        titleEl.textContent = '📸 Your Profile Photo Studio';
+        bodyEl.innerHTML =
+            '<div style="text-align:center;margin-bottom:14px;">' +
+            '<div id="photo-preview-ring" style="width:104px;height:104px;margin:0 auto 10px auto;border-radius:50%;padding:4px;background:' + selectedRingStyle + ';box-shadow:0 8px 20px rgba(99,102,241,0.28);">' +
+            '<img id="photo-live-preview" src="' + currentImg + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;background:#1E293B;display:block;">' +
+            '</div>' +
+            '<label for="real-photo-file-input" style="display:inline-block;padding:8px 16px;background:#0F172A;color:#fff;border-radius:12px;font-size:0.8rem;font-weight:700;cursor:pointer;">📁 Choose Photo from Device</label>' +
+            '<input type="file" id="real-photo-file-input" accept="image/*" style="display:none;">' +
+            '</div>' +
+
+            '<div style="margin-bottom:14px;">' +
+            '<div style="font-size:0.76rem;font-weight:700;color:#475569;margin-bottom:6px;text-align:center;">✨ Pick a Glowing Frame:</div>' +
+            '<div style="display:flex;justify-content:center;gap:8px;">' +
+            '<button type="button" class="ring-choice-btn" data-ring="linear-gradient(135deg,#F59E0B,#FDE047,#B45309)" style="padding:5px 10px;border-radius:10px;border:1px solid #FDE68A;background:#FFFBEB;font-size:0.74rem;font-weight:700;cursor:pointer;">👑 Royal Gold</button>' +
+            '<button type="button" class="ring-choice-btn" data-ring="linear-gradient(135deg,#06B6D4,#3B82F6,#8B5CF6)" style="padding:5px 10px;border-radius:10px;border:1px solid #BAE6FD;background:#F0F9FF;font-size:0.74rem;font-weight:700;cursor:pointer;">⚡ Cyber Neon</button>' +
+            '<button type="button" class="ring-choice-btn" data-ring="linear-gradient(135deg,#EC4899,#F43F5E,#F59E0B)" style="padding:5px 10px;border-radius:10px;border:1px solid #FBCFE8;background:#FDF2F8;font-size:0.74rem;font-weight:700;cursor:pointer;">🌅 Sunset</button>' +
+            '</div></div>' +
+
+            '<button type="button" id="save-real-photo-btn" style="width:100%;padding:10px;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;border:none;border-radius:12px;font-weight:800;font-size:0.85rem;cursor:pointer;">✅ Save My Profile Look</button>';
+
+        modal.classList.add('open');
+
+        // معاينة وتصغير الصورة تلقائياً في دائرة مثالية
+        document.getElementById('real-photo-file-input').onchange = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const size = 180;
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+                    selectedPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    document.getElementById('photo-live-preview').src = selectedPhotoDataUrl;
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // تغيير الإطار المضيء في المعاينة الحية
+        bodyEl.querySelectorAll('.ring-choice-btn').forEach(btn => {
+            btn.onclick = function() {
+                selectedRingStyle = this.dataset.ring;
+                document.getElementById('photo-preview-ring').style.background = selectedRingStyle;
+            };
+        });
+
+        // حفظ الصورة والإطار في Supabase والواجهة فوراً
+        document.getElementById('save-real-photo-btn').onclick = async function() {
+            this.textContent = '⏳ Saving...';
+            const finalImg = selectedPhotoDataUrl || document.getElementById('photo-live-preview').src;
+
+            if (typeof currentUser !== 'undefined' && currentUser && typeof supabaseClient !== 'undefined' && selectedPhotoDataUrl) {
+                await supabaseClient.from('profiles').update({ avatar_url: selectedPhotoDataUrl }).eq('id', currentUser.id);
+            }
+
+            const myAv = document.getElementById('user-avatar-display');
+            if (myAv && finalImg) {
+                myAv.src = finalImg;
+                myAv.style.background = 'linear-gradient(#fff,#fff) padding-box, ' + selectedRingStyle + ' border-box';
+            }
+
+            modal.classList.remove('open');
+            if (typeof launchConfettiCelebration === 'function') launchConfettiCelebration();
+        };
+    };
+})();
