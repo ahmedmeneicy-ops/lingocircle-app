@@ -4686,3 +4686,61 @@ document.getElementById('reward-ad-box')?.remove();
         smartBar.prepend(slangBtn);
     }
 })();
+// ==========================================
+// الإضافة الرابعة: مؤشر سرعة الكتابة والطلاقة في الإنجليزية (⚡ Live Fluency & WPM Meter)
+// ==========================================
+(function setupLiveFluencyAndWpmMeter() {
+    if (document.getElementById('lingo-wpm-meter')) return;
+
+    const inputBox = document.getElementById('message-input');
+    const smartBar = document.getElementById('lingo-smart-replies-bar') || document.querySelector('.message-input-area');
+    if (!inputBox || !smartBar) return;
+
+    // إنشاء شارة العداد المباشر فوق مربع الكتابة
+    const meterBadge = document.createElement('span');
+    meterBadge.id = 'lingo-wpm-meter';
+    meterBadge.style.cssText = 'background:linear-gradient(135deg,#0EA5E9,#2563EB);color:#fff;border-radius:14px;padding:4px 10px;font-size:0.74rem;font-weight:800;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;box-shadow:0 2px 8px rgba(37,99,235,0.25);';
+    meterBadge.textContent = '⚡ 0 WPM · Ready';
+    smartBar.appendChild(meterBadge);
+
+    let typingStartTime = null;
+    let resetTimer = null;
+
+    inputBox.addEventListener('input', function() {
+        const text = this.value.trim();
+        if (!text) {
+            typingStartTime = null;
+            meterBadge.textContent = '⚡ 0 WPM · Ready';
+            return;
+        }
+
+        if (!typingStartTime) {
+            typingStartTime = Date.now();
+        }
+
+        const wordsCount = text.split(/\s+/).filter(w => w.length > 0).length;
+        const elapsedMinutes = Math.max((Date.now() - typingStartTime) / 60000, 0.05);
+        const wpm = Math.min(180, Math.round(wordsCount / elapsedMinutes));
+
+        let rank = '🌱 Warming Up';
+        if (wpm >= 55) rank = '🚀 Fluent Pro!';
+        else if (wpm >= 35) rank = '🔥 Fast Thinker';
+        else if (wpm >= 18) rank = '✨ Smooth Flow';
+
+        meterBadge.textContent = '⚡ ' + wpm + ' WPM · ' + rank;
+
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+            typingStartTime = null;
+        }, 5000);
+    });
+
+    // تصفير المؤقت عند إرسال الرسالة ليحسب الرسالة التالية بدقة
+    const sendBtn = document.getElementById('send-btn');
+    if (sendBtn) {
+        sendBtn.addEventListener('click', () => { typingStartTime = null; });
+    }
+    inputBox.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) typingStartTime = null;
+    });
+})();
