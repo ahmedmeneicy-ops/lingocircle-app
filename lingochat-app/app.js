@@ -4568,3 +4568,121 @@ document.getElementById('reward-ad-box')?.remove();
         headerGroup.prepend(sumBtn);
     }, 900);
 })();
+
+
+// ==========================================
+// ميزات إبهار المستخدم الأوروبي: (1. التوقيت المحلي الحي للصديق 🕒 + 2. محوّل تعبيرات الشارع والأفلام 🎬)
+// ==========================================
+(function setupEuroTimezoneAndSlangBooster() {
+    if (document.getElementById('lingo-euro-pack')) return;
+
+    // ------------------------------------------
+    // 1. عرض التوقيت المحلي الحي لصديقك في الهيدر (🕒 Live Partner Timezone)
+    // ------------------------------------------
+    const countryTimezones = {
+        'Egypt': 'Africa/Cairo',
+        'Germany': 'Europe/Berlin',
+        'France': 'Europe/Paris',
+        'Italy': 'Europe/Rome',
+        'Spain': 'Europe/Madrid',
+        'UK': 'Europe/London',
+        'United Kingdom': 'Europe/London',
+        'Netherlands': 'Europe/Amsterdam',
+        'Sweden': 'Europe/Stockholm',
+        'Poland': 'Europe/Warsaw',
+        'Russia': 'Europe/Moscow',
+        'Turkey': 'Europe/Istanbul',
+        'USA': 'America/New_York',
+        'United States': 'America/New_York',
+        'Canada': 'America/Toronto',
+        'Japan': 'Asia/Tokyo',
+        'Brazil': 'America/Sao_Paulo'
+    };
+
+    function updatePartnerLiveClock() {
+        const header = document.querySelector('.chat-header');
+        if (!header) return;
+
+        let badge = document.getElementById('partner-live-clock-badge');
+        if (!badge) {
+            badge = document.createElement('span');
+            badge.id = 'partner-live-clock-badge';
+            badge.style.cssText = 'background:rgba(79,70,229,0.1);color:#4338CA;border:1px solid rgba(99,102,241,0.25);padding:3px 9px;border-radius:12px;font-size:0.74rem;font-weight:700;display:none;align-items:center;gap:4px;';
+            const titleBox = header.querySelector('div') || header;
+            titleBox.appendChild(badge);
+        }
+
+        if (typeof selectedPartner !== 'undefined' && selectedPartner && selectedPartner.country) {
+            const tz = countryTimezones[selectedPartner.country];
+            if (tz) {
+                try {
+                    const localTime = new Intl.DateTimeFormat('en-GB', {
+                        timeZone: tz,
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }).format(new Date());
+                    badge.textContent = '🕒 ' + selectedPartner.country + ': ' + localTime;
+                    badge.style.display = 'inline-flex';
+                    return;
+                } catch (e) {}
+            }
+        }
+        badge.style.display = 'none';
+    }
+    setInterval(updatePartnerLiveClock, 2000);
+
+    // ------------------------------------------
+    // 2. أستوديو تعبيرات الشارع والأفلام (🎬 Real Slang & Idioms Booster)
+    // ------------------------------------------
+    const smartBar = document.getElementById('lingo-smart-replies-bar') || document.querySelector('.message-input-area');
+    if (smartBar) {
+        const slangBtn = document.createElement('button');
+        slangBtn.id = 'lingo-euro-pack';
+        slangBtn.type = 'button';
+        slangBtn.textContent = '🎬 Slang & Idioms';
+        slangBtn.style.cssText = 'background:linear-gradient(135deg,#0F172A,#334155);color:#F8FAFC;border:1px solid #475569;border-radius:14px;padding:4px 10px;font-size:0.74rem;font-weight:800;cursor:pointer;flex-shrink:0;';
+
+        slangBtn.onclick = function() {
+            const modal = document.getElementById('custom-tool-modal');
+            const titleEl = document.getElementById('tool-modal-title');
+            const bodyEl = document.getElementById('tool-modal-body');
+            if (!modal || !titleEl || !bodyEl) return;
+
+            const idioms = [
+                { formal: 'I am very tired', native: "I'm completely wiped out! 😴", meaning: 'Exhausted after a long day (UK/US natural)' },
+                { formal: 'Let us start', native: "Let's kick things off! 🚀", meaning: 'Start a meeting, chat, or activity' },
+                { formal: 'I understand completely', native: "I feel you 100%! 💯", meaning: 'Empathy & strong agreement in casual chat' },
+                { formal: 'Do not worry about it', native: "No sweat at all! 😎", meaning: 'Relax, it is easy / no problem' },
+                { formal: 'Tell me the secret / news', native: "Spill the tea! ☕👀", meaning: 'Tell me all the interesting details' },
+                { formal: 'I have to go now', native: "I gotta head out, catch you later! 👋", meaning: 'Friendly natural goodbye' }
+            ];
+
+            titleEl.textContent = '🎬 Real Slang & Native Idioms Booster';
+            bodyEl.innerHTML =
+                '<p style="font-size:0.8rem;color:#475569;margin-top:0;">Sound like a real Londoner or New Yorker! Tap any expression to insert it into your chat:</p>' +
+                idioms.map((item, i) =>
+                    '<div class="pick-slang-card" data-idx="' + i + '" style="padding:9px 11px;margin-bottom:8px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:11px;cursor:pointer;">' +
+                    '<div style="font-size:0.72rem;color:#94A3B8;text-decoration:line-through;">Textbook: "' + item.formal + '"</div>' +
+                    '<div style="font-size:0.88rem;font-weight:800;color:#4F46E5;margin:2px 0;">✨ ' + item.native + '</div>' +
+                    '<div style="font-size:0.74rem;color:#475569;">' + item.meaning + '</div>' +
+                    '</div>'
+                ).join('');
+
+            modal.classList.add('open');
+
+            bodyEl.querySelectorAll('.pick-slang-card').forEach(card => {
+                card.onclick = function() {
+                    const chosen = idioms[parseInt(this.dataset.idx, 10)];
+                    const box = document.getElementById('message-input');
+                    if (box && chosen) {
+                        box.value = chosen.native;
+                        box.focus();
+                    }
+                    modal.classList.remove('open');
+                };
+            });
+        };
+
+        smartBar.prepend(slangBtn);
+    }
+})();
