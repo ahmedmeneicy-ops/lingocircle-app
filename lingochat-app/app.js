@@ -6299,3 +6299,99 @@ document.getElementById('reward-ad-box')?.remove();
     setInterval(upgradeStickersInChat, 500);
 })();
 
+
+
+// ==========================================
+// تثبيت شريط الاستيكرات وعلامة القراءة (✓✓ Seen) في المكان الظاهر مباشرة
+// ==========================================
+(function forceVisibleStickersAndSeenBadge() {
+    const stickers = [
+        { k: ['hi', 'hello', 'hey'], e: '👋', t: 'HELLO!', bg: '#2563EB' },
+        { k: ['love', 'like', 'fun'], e: '😍', t: 'LOVE IT!', bg: '#E11D48' },
+        { k: ['thanks', 'thx'], e: '🙏', t: 'THANKS!', bg: '#059669' },
+        { k: ['haha', 'lol', 'funny'], e: '😂', t: 'SO FUNNY!', bg: '#D97706' },
+        { k: ['good', 'great', 'cool', 'really'], e: '🔥', t: 'AWESOME!', bg: '#7C3AED' },
+        { k: ['bye', 'later'], e: '✌️', t: 'SEE YA!', bg: '#0284C7' }
+    ];
+
+    // 1. إضافة زرار الاستيكرات واقتراحاتها داخل شريط الردود الظاهر فوق مربع الكتابة
+    setInterval(() => {
+        const smartBar = document.getElementById('lingo-smart-replies-bar');
+        const inputBox = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        if (!smartBar || !inputBox) return;
+
+        if (!document.getElementById('visible-sticker-btn')) {
+            const stBtn = document.createElement('button');
+            stBtn.id = 'visible-sticker-btn';
+            stBtn.type = 'button';
+            stBtn.textContent = '🎭 Stickers';
+            stBtn.style.cssText = 'background:linear-gradient(135deg,#EC4899,#F59E0B);color:#fff;border:none;border-radius:14px;padding:4px 10px;font-size:0.74rem;font-weight:800;cursor:pointer;flex-shrink:0;';
+
+            stBtn.onclick = function() {
+                let tray = document.getElementById('visible-sticker-tray');
+                if (tray) { tray.remove(); return; }
+                tray = document.createElement('div');
+                tray.id = 'visible-sticker-tray';
+                tray.style.cssText = 'display:flex;gap:8px;padding:6px 16px;overflow-x:auto;';
+                stickers.forEach(s => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.style.cssText = 'background:' + s.bg + ';color:#fff;border:none;border-radius:14px;padding:6px 12px;font-weight:800;font-size:0.78rem;cursor:pointer;display:flex;align-items:center;gap:5px;flex-shrink:0;';
+                    card.innerHTML = '<span style="font-size:1.2rem;">' + s.e + '</span><span>' + s.t + '</span>';
+                    card.onclick = () => {
+                        inputBox.value = s.e + ' ' + s.t;
+                        tray.remove();
+                        if (sendBtn) sendBtn.click();
+                    };
+                    tray.appendChild(card);
+                });
+                smartBar.parentNode.insertBefore(tray, smartBar);
+            };
+            smartBar.prepend(stBtn);
+        }
+
+        // اقتراح الاستيكر تلقائياً بمجرد كتابة hi أو love أو really...
+        const val = inputBox.value.toLowerCase().trim();
+        let autoBox = document.getElementById('auto-sticker-popup');
+        const match = val.length >= 2 ? stickers.find(s => s.k.some(w => w.startsWith(val) || val.includes(w))) : null;
+
+        if (match) {
+            if (!autoBox) {
+                autoBox = document.createElement('div');
+                autoBox.id = 'auto-sticker-popup';
+                autoBox.style.cssText = 'padding:4px 16px;display:flex;gap:8px;';
+                smartBar.parentNode.insertBefore(autoBox, smartBar);
+            }
+            autoBox.innerHTML = '<button type="button" style="background:' + match.bg + ';color:#fff;border:2px solid #fff;border-radius:16px;padding:6px 14px;font-weight:900;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.2);">' + match.e + ' Send Sticker: ' + match.t + '</button>';
+            autoBox.firstChild.onclick = () => {
+                inputBox.value = match.e + ' ' + match.t;
+                autoBox.remove();
+                if (sendBtn) sendBtn.click();
+            };
+        } else if (autoBox) {
+            autoBox.remove();
+        }
+
+        // 2. إظهار علامة (✓ Sent / ✓✓ Seen) بوضوح أسفل كل رسالة مرسلة
+        const partnerStatusText = document.querySelector('.chat-header')?.textContent || '';
+        const isPartnerOnline = partnerStatusText.includes('Online');
+
+        document.querySelectorAll('.message-bubble.sent').forEach(b => {
+            let tag = b.querySelector('.visible-seen-tag');
+            if (!tag) {
+                tag = document.createElement('div');
+                tag.className = 'visible-seen-tag';
+                tag.style.cssText = 'font-size:0.65rem;font-weight:800;text-align:right;margin-top:4px;';
+                b.appendChild(tag);
+            }
+            if (isPartnerOnline) {
+                tag.style.color = '#7DD3FC';
+                tag.textContent = '✓✓ Seen';
+            } else {
+                tag.style.color = 'rgba(255,255,255,0.75)';
+                tag.textContent = '✓ Sent';
+            }
+        });
+    }, 600);
+})();
