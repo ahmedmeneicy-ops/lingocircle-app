@@ -5947,3 +5947,88 @@ document.getElementById('reward-ad-box')?.remove();
     setInterval(startRealtimeSync, 1500);
     setInterval(fallbackLiveCheck, 2200);
 })();
+
+
+// ==========================================
+// إصلاح وتفعيل الميكروفون لتحويل الصوت إلى نص إنجليزي فوراً (Voice-to-Text 🎤)
+// ==========================================
+(function setupWorkingVoiceToTextMic() {
+    if (document.getElementById('lingo-working-mic-btn')) return;
+
+    const inputArea = document.querySelector('.message-input-area');
+    const inputBox = document.getElementById('message-input');
+    if (!inputArea || !inputBox) return;
+
+    // إنشاء زرار ميكروفون شيك ومباشر داخل شريط الكتابة
+    const micBtn = document.createElement('button');
+    micBtn.id = 'lingo-working-mic-btn';
+    micBtn.type = 'button';
+    micBtn.textContent = '🎤';
+    micBtn.title = 'Speak English to type automatically';
+    micBtn.style.cssText = 'width:36px;height:36px;border-radius:50%;border:1px solid #CBD5E1;background:#F8FAFC;color:#0F172A;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:6px;';
+
+    inputArea.insertBefore(micBtn, inputBox);
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        micBtn.onclick = () => alert('Voice-to-Text works best in Google Chrome or Microsoft Edge!');
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    let isListening = false;
+    let baseTextBeforeSpeech = '';
+
+    recognition.onstart = function() {
+        isListening = true;
+        baseTextBeforeSpeech = inputBox.value.trim();
+        micBtn.textContent = '🔴';
+        micBtn.style.background = '#FEE2E2';
+        micBtn.style.borderColor = '#EF4444';
+        inputBox.placeholder = '🎙️ Speak in English now...';
+    };
+
+    recognition.onresult = function(event) {
+        let spokenTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            spokenTranscript += event.results[i][0].transcript;
+        }
+        inputBox.value = (baseTextBeforeSpeech ? baseTextBeforeSpeech + ' ' : '') + spokenTranscript.trim();
+    };
+
+    recognition.onerror = function(event) {
+        isListening = false;
+        micBtn.textContent = '🎤';
+        micBtn.style.background = '#F8FAFC';
+        micBtn.style.borderColor = '#CBD5E1';
+        inputBox.placeholder = 'Type a message in English...';
+        if (event.error === 'not-allowed') {
+            alert('Please allow Microphone permission from the lock icon in your browser address bar!');
+        }
+    };
+
+    recognition.onend = function() {
+        isListening = false;
+        micBtn.textContent = '🎤';
+        micBtn.style.background = '#F8FAFC';
+        micBtn.style.borderColor = '#CBD5E1';
+        inputBox.placeholder = 'Type a message in English...';
+        inputBox.focus();
+    };
+
+    micBtn.onclick = function() {
+        if (isListening) {
+            recognition.stop();
+        } else {
+            try {
+                recognition.start();
+            } catch (e) {
+                recognition.stop();
+            }
+        }
+    };
+})();
