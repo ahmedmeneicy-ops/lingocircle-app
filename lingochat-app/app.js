@@ -6032,3 +6032,92 @@ document.getElementById('reward-ad-box')?.remove();
         }
     };
 })();
+
+
+// ==========================================
+// إضافة علامات الإرسال والقراءة الفورية للرسائل (✓ Sent / ✓✓ Seen باللون الأزرق)
+// ==========================================
+(function setupLiveReadReceiptsSeen() {
+    if (document.getElementById('lingo-read-receipts-style')) return;
+
+    const style = document.createElement('style');
+    style.id = 'lingo-read-receipts-style';
+    style.textContent = `
+        .msg-read-status {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-align: right;
+            margin-top: 3px;
+            opacity: 0.85;
+            letter-spacing: 0.2px;
+        }
+        .msg-read-status.seen {
+            color: #38BDF8 !important;
+            opacity: 1 !important;
+            text-shadow: 0 0 6px rgba(56, 189, 248, 0.35);
+        }
+    `;
+    document.head.appendChild(style);
+
+    let receiptChannel = null;
+    let lastReceiptSentAt = 0;
+
+    // 1. وضع علامة (✓ Sent) تحت كل رسالة مرسلة
+    function attachStatusTicks() {
+        document.querySelectorAll('.message-bubble.sent').forEach(bubble => {
+            if (bubble.querySelector('.msg-read-status')) return;
+            const tick = document.createElement('span');
+            tick.className = 'msg-read-status';
+            tick.textContent = '✓ Sent';
+            bubble.appendChild(tick);
+        });
+    }
+
+    // 2. إرسال إشارة "تمت القراءة" للطرف الآخر عندما يكون شاته مفتوحاً أمامك
+    function sendSeenSignalIfChatOpen() {
+        if (!receiptChannel || document.hidden) return;
+        if (typeof currentUser === 'undefined' || !currentUser) return;
+        if (typeof selectedPartner === 'undefined' || !selectedPartner) return;
+
+        const receivedCount = document.querySelectorAll('.message-bubble.received').length;
+        if (receivedCount === 0) return;
+
+        const now = Date.now();
+        if (now - lastReceiptSentAt < 2500) return;
+        lastReceiptSentAt = now;
+
+        receiptChannel.send({
+            type: 'broadcast',
+            event: 'messages_seen',
+            payload: { readerId: currentUser.id, senderId: selectedPartner.id }
+        });
+    }
+
+    // 3. الاستماع لإشارة القراءة وتحويل العلامات إلى (✓✓ Seen) باللون الأزرق فوراً
+    function initReceiptChannel() {
+        if (receiptChannel || typeof supabaseClient === 'undefined' || typeof currentUser === 'undefined' || !currentUser) return;
+
+        receiptChannel = supabaseClient.channel('lingo-read-receipts-live');
+
+        receiptChannel.on('broadcast', { event: 'messages_seen' }, payload => {
+            const data = payload.payload;
+            if (!data || data.senderId !== currentUser.id) return;
+
+            if (typeof selectedPartner !== 'undefined' && selectedPartner && selectedPartner.id === data.readerId) {
+                document.querySelectorAll('.message-bubble.sent .msg-read-status').forEach(tick => {
+                    tick.classList.add('seen');
+                    tick.textContent = '✓✓ Seen';
+                });
+            }
+        });
+
+        receiptChannel.subscribe();
+    }
+
+    setInterval(() => {
+        attachStatusTicks();
+        initReceiptChannel();
+        sendSeenSignalIfChatOpen();
+    }, 1000);
+})();
