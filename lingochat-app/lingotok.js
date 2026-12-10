@@ -285,3 +285,15 @@ window.addEventListener('DOMContentLoaded', function() {
         };
     }, 1200);
 });
+
+
+// إظهار شريط الرتبة وسلسلة الحماس تحت كلمة LingoCircle بوضوح وعدم اختبائه
+setTimeout(function() {
+    const topCard = document.querySelector('.sidebar > div:first-child');
+    const rankBar = document.getElementById('user-rank-streak-bar');
+    if (topCard && rankBar) {
+        topCard.style.flexWrap = 'wrap';
+        rankBar.style.width = '100%';
+        rankBar.style.marginTop = '8px';
+    }
+}, 1500);
