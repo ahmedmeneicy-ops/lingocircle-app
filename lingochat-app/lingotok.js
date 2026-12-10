@@ -127,3 +127,161 @@ window.addEventListener('DOMContentLoaded', function() {
         });
     }, 800);
 })();
+
+
+// ==========================================
+// إضافة (2. تحدي النطق 🎙️ + 3. الرتبة وسلسلة الحماس 🔥 + 4. الرسائل المختفية 💣)
+// ==========================================
+window.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        if (document.getElementById('lingo-pro-pack-dock')) return;
+
+        // 1. الرتبة وسلسلة الحماس اليومية في الهيدر
+        const todayStr = new Date().toDateString();
+        const lastVisit = localStorage.getItem('lingo_last_visit_day');
+        let streakDays = parseInt(localStorage.getItem('lingo_daily_streak') || '1', 10);
+
+        if (lastVisit !== todayStr) {
+            const yesterday = new Date(Date.now() - 86400000).toDateString();
+            streakDays = (lastVisit === yesterday) ? streakDays + 1 : 1;
+            localStorage.setItem('lingo_daily_streak', streakDays);
+            localStorage.setItem('lingo_last_visit_day', todayStr);
+        }
+
+        const totalXp = parseInt(localStorage.getItem('lingo_user_xp') || '10', 10);
+        let rankTitle = '🌱 Rookie';
+        if (totalXp >= 200) rankTitle = '👑 Language Legend';
+        else if (totalXp >= 100) rankTitle = '🔥 Fluent Pro';
+        else if (totalXp >= 40) rankTitle = '⚡ Rising Star';
+
+        const topCard = document.querySelector('.sidebar > div:first-child');
+        if (topCard && !document.getElementById('user-rank-streak-bar')) {
+            const rankBar = document.createElement('div');
+            rankBar.id = 'user-rank-streak-bar';
+            rankBar.style.cssText = 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;';
+            rankBar.innerHTML =
+                '<span style="background:rgba(255,255,255,0.18);padding:3px 9px;border-radius:10px;font-size:0.72rem;font-weight:800;">' + rankTitle + '</span>' +
+                '<span style="background:rgba(245,158,11,0.28);border:1px solid rgba(253,224,71,0.5);padding:3px 9px;border-radius:10px;font-size:0.72rem;font-weight:800;">🔥 ' + streakDays + ' Day Streak</span>';
+            topCard.appendChild(rankBar);
+        }
+
+        // 2. أزرار تحدي الصوت (🎙️ Voice Duet) ووضع الاختفاء (💣 Vanish Mode)
+        const dock = document.createElement('div');
+        dock.id = 'lingo-pro-pack-dock';
+        dock.style.cssText = 'position:fixed;bottom:135px;right:20px;z-index:99997;display:flex;flex-direction:column;gap:8px;align-items:flex-end;';
+
+        const vanishBtn = document.createElement('button');
+        vanishBtn.type = 'button';
+        vanishBtn.textContent = '💣 Vanish: OFF';
+        vanishBtn.style.cssText = 'background:#1E293B;color:#F8FAFC;border:2px solid #64748B;border-radius:20px;padding:7px 14px;font-size:0.78rem;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,0.3);';
+
+        const duetBtn = document.createElement('button');
+        duetBtn.type = 'button';
+        duetBtn.textContent = '🎙️ Voice Duet';
+        duetBtn.style.cssText = 'background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;border:2px solid #fff;border-radius:20px;padding:8px 14px;font-size:0.8rem;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(99,102,241,0.4);';
+
+        dock.appendChild(vanishBtn);
+        dock.appendChild(duetBtn);
+        document.body.appendChild(dock);
+
+        // 3. وضع الرسائل المختفية بعد 10 ثواني
+        let isVanishActive = false;
+        vanishBtn.onclick = function() {
+            isVanishActive = !isVanishActive;
+            this.textContent = isVanishActive ? '💣 Vanish: ON (10s)' : '💣 Vanish: OFF';
+            this.style.background = isVanishActive ? 'linear-gradient(135deg,#DC2626,#991B1B)' : '#1E293B';
+            this.style.borderColor = isVanishActive ? '#FCA5A5' : '#64748B';
+        };
+
+        const trackedVanish = new WeakSet();
+        setInterval(() => {
+            if (!isVanishActive) return;
+            const sentBubbles = document.querySelectorAll('.message-bubble.sent');
+            if (!sentBubbles.length) return;
+            const lastSent = sentBubbles[sentBubbles.length - 1];
+            if (trackedVanish.has(lastSent)) return;
+            trackedVanish.add(lastSent);
+
+            const timerBadge = document.createElement('div');
+            timerBadge.style.cssText = 'font-size:0.65rem;color:#FCA5A5;font-weight:800;margin-top:3px;';
+            timerBadge.textContent = '💣 Vanishing in 10s...';
+            lastSent.appendChild(timerBadge);
+
+            setTimeout(() => {
+                lastSent.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                lastSent.style.opacity = '0';
+                lastSent.style.transform = 'scale(0.85)';
+                setTimeout(() => lastSent.remove(), 650);
+            }, 10000);
+        }, 700);
+
+        // 4. تحدي تقليد النطق الصوتي (🎙️ Voice Duet)
+        const phrases = [
+            "I'm totally down for that!",
+            "Could you say that again, please?",
+            "It's not really my cup of tea.",
+            "Nice to finally meet you in person!",
+            "Let's grab a coffee and practice English!"
+        ];
+
+        duetBtn.onclick = function() {
+            const modal = document.getElementById('custom-tool-modal');
+            const titleEl = document.getElementById('tool-modal-title');
+            const bodyEl = document.getElementById('tool-modal-body');
+            if (!modal || !titleEl || !bodyEl) return;
+
+            const target = phrases[Math.floor(Math.random() * phrases.length)];
+            titleEl.textContent = '🎙️ TikTok Voice Duet Challenge';
+            bodyEl.innerHTML =
+                '<p style="font-size:0.8rem;color:#475569;margin-top:0;">1. Listen to the native speaker. 2. Tap Record and repeat it out loud to score your accent!</p>' +
+                '<div style="background:#EEF2FF;border:1.5px solid #C7D2FE;padding:14px;border-radius:14px;text-align:center;margin-bottom:12px;">' +
+                '<div style="font-size:1.05rem;font-weight:900;color:#1E1B4B;margin-bottom:10px;">"' + target + '"</div>' +
+                '<button type="button" id="duet-play-btn" style="padding:7px 16px;background:#4F46E5;color:#fff;border:none;border-radius:12px;font-weight:800;font-size:0.8rem;cursor:pointer;">🔊 Listen First</button>' +
+                '</div>' +
+                '<button type="button" id="duet-rec-btn" style="width:100%;padding:12px;background:linear-gradient(135deg,#EF4444,#EC4899);color:#fff;border:none;border-radius:14px;font-weight:900;font-size:0.9rem;cursor:pointer;">🎤 Tap to Record Your Voice</button>' +
+                '<div id="duet-res-box" style="margin-top:12px;text-align:center;font-size:0.86rem;font-weight:800;"></div>';
+
+            modal.classList.add('open');
+
+            document.getElementById('duet-play-btn').onclick = () => {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(target);
+                    u.lang = 'en-US';
+                    window.speechSynthesis.speak(u);
+                }
+            };
+
+            document.getElementById('duet-rec-btn').onclick = function() {
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                const resBox = document.getElementById('duet-res-box');
+                if (!SR) {
+                    resBox.innerHTML = '<span style="color:#DC2626;">Use Google Chrome or Edge for Voice Duet!</span>';
+                    return;
+                }
+
+                const rec = new SR();
+                rec.lang = 'en-US';
+                this.textContent = '🔴 Listening... Speak now!';
+
+                rec.onresult = (ev) => {
+                    const spoken = ev.results[0][0].transcript.toLowerCase();
+                    const words = target.toLowerCase().replace(/[^a-z\s]/g, '').split(/\s+/);
+                    const hits = words.filter(w => spoken.includes(w)).length;
+                    const pct = Math.min(100, Math.max(45, Math.round((hits / words.length) * 100)));
+
+                    const newXp = parseInt(localStorage.getItem('lingo_user_xp') || '10', 10) + 15;
+                    localStorage.setItem('lingo_user_xp', newXp);
+
+                    resBox.innerHTML =
+                        '<div style="color:#15803D;font-size:1rem;">🔥 Accent Match: ' + pct + '% (+15 XP)</div>' +
+                        '<div style="color:#475569;font-size:0.78rem;margin-top:4px;">You said: "' + spoken + '"</div>';
+                    if (pct >= 80 && typeof launchConfettiCelebration === 'function') launchConfettiCelebration();
+                };
+
+                rec.onend = () => { this.textContent = '🎤 Try Again'; };
+                rec.start();
+            };
+        };
+    }, 1200);
+});
