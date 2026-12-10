@@ -6395,3 +6395,230 @@ document.getElementById('reward-ad-box')?.remove();
         });
     }, 600);
 })();
+
+
+// ==========================================
+// 1. شاشة LingoTok للتمرير الرأسي السريع + 2. تأثيرات الشاشة المتحركة في الشات (TikTok Pack 📱✨)
+// ==========================================
+(function setupLingoTokAndViralEffects() {
+    if (document.getElementById('lingotok-style-pack')) return;
+
+    const style = document.createElement('style');
+    style.id = 'lingotok-style-pack';
+    style.textContent = `
+        @keyframes viralRainFall {
+            0% { transform: translateY(-10vh) rotate(0deg) scale(0.8); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(360deg) scale(1.3); opacity: 0; }
+        }
+        .viral-rain-emoji {
+            position: fixed;
+            top: -40px;
+            font-size: 28px;
+            pointer-events: none;
+            z-index: 999999;
+            animation: viralRainFall linear forwards;
+        }
+        #lingotok-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.92);
+            backdrop-filter: blur(12px);
+            z-index: 99998;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        #lingotok-phone-frame {
+            width: 360px;
+            max-width: 94vw;
+            height: 620px;
+            max-height: 88vh;
+            border-radius: 28px;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            border: 3px solid #334155;
+            position: relative;
+            scrollbar-width: none;
+        }
+        #lingotok-phone-frame::-webkit-scrollbar { display: none; }
+        .lingotok-slide {
+            height: 100%;
+            width: 100%;
+            scroll-snap-align: start;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 26px;
+            color: #fff;
+            box-sizing: border-box;
+        }
+        .lingotok-actions {
+            position: absolute;
+            right: 14px;
+            bottom: 95px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            align-items: center;
+        }
+        .lt-action-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    `;
+    document.head.appendChild(style);
+
+    // ------------------------------------------
+    // الجزء الأول: تأثيرات الشاشة المتحركة عند الكلمات (TikTok Viral Chat Effects ✨)
+    // ------------------------------------------
+    const viralTriggers = [
+        { words: ['love', 'heart', 'miss you', 'sweet'], emojis: ['❤️', '💖', '😍', '💕'] },
+        { words: ['fire', 'lit', 'awesome', 'amazing', 'wow'], emojis: ['🔥', '🚀', '⚡', '💥'] },
+        { words: ['congrats', 'happy', 'birthday', 'win', 'great'], emojis: ['🎉', '⭐', '🥳', '🎊'] },
+        { words: ['money', 'cash', 'rich', 'dollar'], emojis: ['💸', '💵', '🤑', '💰'] }
+    ];
+
+    function triggerEmojiRain(emojiList) {
+        for (let i = 0; i < 28; i++) {
+            const el = document.createElement('div');
+            el.className = 'viral-rain-emoji';
+            el.textContent = emojiList[i % emojiList.length];
+            el.style.left = (Math.random() * 95) + 'vw';
+            el.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+            el.style.animationDelay = (Math.random() * 0.4) + 's';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+    }
+
+    const seenEffectsMsgs = new WeakSet();
+    setInterval(() => {
+        const bubbles = document.querySelectorAll('.message-bubble');
+        if (!bubbles.length) return;
+        const lastBubble = bubbles[bubbles.length - 1];
+        if (seenEffectsMsgs.has(lastBubble)) return;
+        seenEffectsMsgs.add(lastBubble);
+
+        const txt = (lastBubble.textContent || '').toLowerCase();
+        const found = viralTriggers.find(t => t.words.some(w => txt.includes(w)));
+        if (found) triggerEmojiRain(found.emojis);
+    }, 600);
+
+    // ------------------------------------------
+    // الجزء الثاني: شاشة LingoTok للتمرير الرأسي السريع (📱 LingoTok Feed)
+    // ------------------------------------------
+    const clips = [
+        {
+            tag: '🎬 Hollywood Slang #1',
+            bg: 'linear-gradient(160deg, #1E1B4B 0%, #4338CA 55%, #EC4899 100%)',
+            en: '"I\'m totally down for that!"',
+            ar: 'معناها: أنا موافق جداً ومتحمس للفكرة دي!',
+            example: 'A: Want to grab coffee later?\nB: I\'m totally down for that!'
+        },
+        {
+            tag: '🇬🇧 London Street Talk #2',
+            bg: 'linear-gradient(160deg, #064E3B 0%, #059669 55%, #0EA5E9 100%)',
+            en: '"It\'s not my cup of tea."',
+            ar: 'معناها: الحاجة دي مش من اهتماماتي أو مش ذوقي.',
+            example: 'Horror movies are really not my cup of tea.'
+        },
+        {
+            tag: '🇺🇸 New York Vibe #3',
+            bg: 'linear-gradient(160deg, #7C2D12 0%, #EA580C 55%, #F59E0B 100%)',
+            en: '"Let\'s call it a day!"',
+            ar: 'معناها: كفاية شغل أو مذاكرة لحد كده النهاردة!',
+            example: 'We\'ve been studying for 3 hours, let\'s call it a day.'
+        },
+        {
+            tag: '🔥 Viral Confidence #4',
+            bg: 'linear-gradient(160deg, #311042 0%, #7E22CE 55%, #3B82F6 100%)',
+            en: '"Fake it till you make it!"',
+            ar: 'معناها: اتكلم بثقة كأنك محترف لحد ما تبقى محترف فعلاً!',
+            example: 'Speak English boldly — fake it till you make it!'
+        },
+        {
+            tag: '☕ Chill Chat #5',
+            bg: 'linear-gradient(160deg, #0F172A 0%, #1E293B 55%, #10B981 100%)',
+            en: '"Long time no see! What have you been up to?"',
+            ar: 'معناها: عاش من شافك! كنت مشغول في إيه الفترة اللي فاتت؟',
+            example: 'Hey Alex! Long time no see!'
+        }
+    ];
+
+    const overlay = document.createElement('div');
+    overlay.id = 'lingotok-overlay';
+    overlay.innerHTML =
+        '<button id="close-lingotok-btn" type="button" style="position:fixed;top:18px;right:22px;z-index:999999;background:#EF4444;color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:18px;font-weight:900;cursor:pointer;">✕</button>' +
+        '<div id="lingotok-phone-frame">' +
+        clips.map((c, idx) =>
+            '<div class="lingotok-slide" style="background:' + c.bg + ';">' +
+            '<span style="position:absolute;top:20px;left:20px;background:rgba(0,0,0,0.35);padding:5px 12px;border-radius:14px;font-size:0.76rem;font-weight:800;">' + c.tag + '</span>' +
+            '<div style="font-size:1.55rem;font-weight:900;line-height:1.3;margin-bottom:12px;">' + c.en + '</div>' +
+            '<div style="background:rgba(255,255,255,0.16);padding:10px 14px;border-radius:14px;font-size:0.88rem;font-weight:700;margin-bottom:12px;direction:rtl;">' + c.ar + '</div>' +
+            '<div style="font-size:0.82rem;opacity:0.9;white-space:pre-line;border-left:3px solid #FDE047;padding-left:10px;">💡 ' + c.example + '</div>' +
+            '<div class="lingotok-actions">' +
+            '<button type="button" class="lt-action-btn lt-like-btn" title="Like">🤍</button>' +
+            '<button type="button" class="lt-action-btn lt-speak-btn" data-text="' + c.en.replace(/"/g, '') + '" title="Listen">🔊</button>' +
+            '<button type="button" class="lt-action-btn lt-share-btn" data-text="' + c.en.replace(/"/g, '') + '" title="Send to Chat">➤</button>' +
+            '</div>' +
+            '<div style="position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:0.74rem;opacity:0.8;">⬆️ Swipe / Scroll up for next clip (' + (idx + 1) + '/' + clips.length + ')</div>' +
+            '</div>'
+        ).join('') +
+        '</div>';
+    document.body.appendChild(overlay);
+
+    document.getElementById('close-lingotok-btn').onclick = () => { overlay.style.display = 'none'; };
+
+    overlay.querySelectorAll('.lt-like-btn').forEach(btn => {
+        btn.onclick = function() {
+            this.textContent = this.textContent === '🤍' ? '❤️' : '🤍';
+            if (this.textContent === '❤️') triggerEmojiRain(['❤️', '💖', '🔥']);
+        };
+    });
+
+    overlay.querySelectorAll('.lt-speak-btn').forEach(btn => {
+        btn.onclick = function() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(this.dataset.text);
+                u.lang = 'en-US';
+                window.speechSynthesis.speak(u);
+            }
+        };
+    });
+
+    overlay.querySelectorAll('.lt-share-btn').forEach(btn => {
+        btn.onclick = function() {
+            const box = document.getElementById('message-input');
+            if (box) {
+                box.value = '📱 [LingoTok Phrase] ' + this.dataset.text + ' — Have you ever used this expression?';
+                box.focus();
+            }
+            overlay.style.display = 'none';
+        };
+    });
+
+    // إضافة أيقونة 📱 LingoTok في شريط الأدوات الجانبي
+    const dock = document.getElementById('tools-dock');
+    if (dock && !document.getElementById('tool-lingotok-btn')) {
+        const ltBtn = document.createElement('button');
+        ltBtn.type = 'button';
+        ltBtn.id = 'tool-lingotok-btn';
+        ltBtn.className = 'tool-icon-btn';
+        ltBtn.innerHTML = '<span class="emoji">📱</span><span class="label">LingoTok</span>';
+        ltBtn.onclick = () => { overlay.style.display = 'flex'; };
+        dock.appendChild(ltBtn);
+    }
+})();
