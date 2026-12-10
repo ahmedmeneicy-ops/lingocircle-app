@@ -155,5 +155,30 @@
     </script>
     <script src="app.js"></script>
 <script src="lingotok.js?v=1"></script>
+<!-- 1. ربط مكتبة تطبيقات تليجرام المصغرة الرسمية -->
+<script src="https://telegram.org"></script>
+
+<!-- 2. كود كسر الكاش الإجباري داخل تليجرام وتحميل أحدث ملفات دائماً -->
+<script>
+  (function forceTelegramFreshUpdate() {
+    // تهيئة نافذة تليجرام وتوسيعها لأقصى ارتفاع
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    // إجبار تليجرام على مسح أي كاش قديم عند كل فتح جديد للبوت
+    if ('caches' in window) {
+      caches.keys().then(function(names) {
+        for (let name of names) caches.delete(name);
+      });
+    }
+
+    // تحميل ملف التحديثات الإضافية برقم عشوائي متغير في كل ثانية
+    const freshScript = document.createElement('script');
+    freshScript.src = 'lingotok.js?nocache=' + new Date().getTime();
+    document.body.appendChild(freshScript);
+  })();
+</script>
 </body>
 </html>
